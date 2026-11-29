@@ -1,1043 +1,2133 @@
 <!DOCTYPE html>
 <html lang="th">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ระบบแปลผล Hepatitis & ใบนัดวัคซีน | หน่วยไตเทียม</title>
-
-  <!-- Google Fonts: Prompt & Sarabun -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Smart Hemo-Hub AR HUD</title>
+  
+  <!-- Google Fonts: Prompt & Orbitron -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-
-  <!-- Bootstrap 5 CSS & Bootstrap Icons -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
   <!-- SweetAlert2 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- LINE LIFF SDK -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  
+  <!-- MediaPipe Hands -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
   <style>
     :root {
-      --mint-primary: #00897b;
-      --mint-light: #e0f2f1;
-      --navy-dark: #0f2942;
-      --navy-accent: #1e3a8a;
+      --active-glow: #00e5ff;
+      --active-glow-rgb: 0, 229, 255;
     }
 
-    body {
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #020612;
       font-family: 'Prompt', sans-serif;
-      background: linear-gradient(135deg, #e0f2f1 0%, #e8f4f8 50%, #f0fdfa 100%);
-      color: var(--navy-dark);
-      min-height: 100vh;
-      padding-bottom: 60px;
+      color: #f8fafc;
     }
 
-    .app-header {
-      background: linear-gradient(135deg, var(--navy-dark) 0%, #00695c 100%);
-      color: #ffffff;
-      border-radius: 0 0 28px 28px;
-      padding: 24px 16px;
-      box-shadow: 0 8px 24px rgba(15, 41, 66, 0.15);
-      margin-bottom: 24px;
+    .font-sci {
+      font-family: 'Orbitron', sans-serif;
     }
 
-    .badge-unit {
-      background-color: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      color: #ffffff;
-      font-weight: 500;
-      padding: 6px 14px;
-      border-radius: 50px;
-      font-size: 0.85rem;
+    /* Fullscreen Live AR Camera Layer */
+    #ar-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      z-index: 0;
+      filter: contrast(1.06) saturate(1.1);
     }
 
-    .custom-card {
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid rgba(0, 137, 123, 0.15);
-      border-radius: 22px;
-      box-shadow: 0 10px 30px rgba(0, 105, 92, 0.07);
-      padding: 22px;
-      margin-bottom: 22px;
+    /* Fallback Background if camera permission denied */
+    #fallback-bg {
+      position: fixed;
+      inset: 0;
+      background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2000&q=85');
+      background-size: cover;
+      background-position: center;
+      filter: brightness(0.4);
+      z-index: -1;
     }
 
-    .section-title {
-      font-weight: 600;
-      color: var(--navy-dark);
+    /* Subtle Sci-Fi Vignette & Scanline Overlay */
+    #ar-vignette {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(var(--active-glow-rgb), 0.06) 0%, rgba(2, 6, 18, 0.58) 100%),
+        repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.03) 0px, rgba(0, 229, 255, 0.03) 1px, transparent 1px, transparent 4px);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Hand Skeleton & Repulsor Canvas Overlay */
+    #ar-hand-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Three.js Holographic Pedestal Canvas */
+    #three-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    #three-canvas.visible {
+      opacity: 1;
+    }
+
+    /* 3D Carousel Stage — Hidden by default until Open Palm gesture! */
+    #orbit-stage {
+      position: fixed;
+      inset: 0;
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 1.15rem;
-      margin-bottom: 18px;
-      padding-bottom: 10px;
-      border-bottom: 2px solid var(--mint-light);
+      justify-content: center;
+      perspective: 1400px;
+      z-index: 10;
+      cursor: grab;
+      touch-action: none;
+      opacity: 0;
+      transform: scale(0.78) translateY(30px);
+      pointer-events: none;
+      transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .section-title i {
-      color: var(--mint-primary);
-      font-size: 1.35rem;
+    #orbit-stage.hud-open {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
     }
 
-    .test-box {
-      background-color: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
+    #orbit-stage:active {
+      cursor: grabbing;
     }
 
-    .btn-check + .btn-outline-danger,
-    .btn-check + .btn-outline-success {
-      border-radius: 12px;
-      font-weight: 500;
-      padding: 8px 18px;
-      border-width: 2px;
-    }
-
-    .result-card-positive {
-      background-color: #fff5f5;
-      border-left: 6px solid #e53e3e;
-      border-radius: 16px;
-      padding: 18px;
-      margin-top: 16px;
-    }
-
-    .result-card-negative {
-      background-color: #f0fdfa;
-      border-left: 6px solid #00897b;
-      border-radius: 16px;
-      padding: 18px;
-      margin-top: 16px;
-    }
-
-    .result-card-warning {
-      background-color: #fffbeb;
-      border-left: 6px solid #d97706;
-      border-radius: 16px;
-      padding: 18px;
-      margin-top: 16px;
-    }
-
-    .form-control, .form-select {
-      border-radius: 12px;
-      padding: 10px 14px;
-      border: 1.5px solid #cbd5e1;
-      font-size: 0.98rem;
-    }
-
-    .form-control:focus, .form-select:focus {
-      border-color: var(--mint-primary);
-      box-shadow: 0 0 0 0.25rem rgba(0, 137, 123, 0.18);
-    }
-
-    .form-control[readonly] {
-      background-color: #f1f5f9;
-      font-weight: 500;
-      color: #334155;
-    }
-
-    .btn-mint {
-      background: linear-gradient(135deg, #00897b 0%, #00695c 100%);
-      color: white;
-      border: none;
-      border-radius: 14px;
-      padding: 12px 12px;
-      font-weight: 600;
-      box-shadow: 0 6px 15px rgba(0, 137, 123, 0.25);
-    }
-
-    .btn-mint:hover { color: white; opacity: 0.95; }
-
-    .btn-navy {
-      background: linear-gradient(135deg, #0f2942 0%, #1e3a8a 100%);
-      color: white;
-      border: none;
-      border-radius: 14px;
-      padding: 12px 12px;
-      font-weight: 600;
-      box-shadow: 0 6px 15px rgba(15, 41, 66, 0.2);
-    }
-
-    .btn-navy:hover { color: white; opacity: 0.95; }
-
-    .btn-share {
-      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-      color: white;
-      border: none;
-      border-radius: 14px;
-      padding: 12px 12px;
-      font-weight: 600;
-      box-shadow: 0 6px 15px rgba(16, 185, 129, 0.25);
-    }
-
-    .btn-share:hover { color: white; opacity: 0.95; }
-
-    .history-item {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-
-    /* =========================================================================
-       สไตล์เอกสาร PDF: ฟอนต์ TH Sarabun ขนาด 16pt หน้ากระดาษ A4 แนวตั้ง พอดีหน้า
-       ========================================================================= */
-    .pdf-a4-portrait {
-      font-family: 'Sarabun', sans-serif !important;
-      font-size: 16pt !important;
-      line-height: 1.45 !important;
-      color: #000000 !important;
-      background: #ffffff !important;
-      width: 680px; /* สัดส่วนความกว้างพอดีหน้ากระดาษ A4 แนวตั้งเมื่อแปลงเป็น PDF */
-      max-width: 100%;
-      margin: 0 auto;
-      padding: 28px 32px;
-      box-sizing: border-box;
-    }
-
-    .pdf-a4-portrait .doc-org {
-      font-size: 16pt;
-      font-weight: 700;
-      text-align: center;
-      color: #0f2942;
-      margin-bottom: 2px;
-    }
-
-    .pdf-a4-portrait .doc-title {
-      font-size: 18pt;
-      font-weight: 700;
-      text-align: center;
-      color: #00695c;
-      border-bottom: 1.5px solid #00897b;
-      padding-bottom: 8px;
-      margin-bottom: 16px;
-    }
-
-    .pdf-a4-portrait .info-row {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      font-size: 16pt;
-      margin-bottom: 8px;
-    }
-
-    .pdf-a4-portrait .lab-box {
-      border: 1px solid #64748b;
-      background-color: #f8fafc;
-      border-radius: 6px;
-      padding: 8px 14px;
-      font-size: 15pt;
-      margin-top: 8px;
-      margin-bottom: 16px;
-    }
-
-    .pdf-a4-portrait table {
+    #orbit-ring {
+      position: relative;
       width: 100%;
-      border-collapse: collapse;
-      margin-top: 10px;
-      margin-bottom: 18px;
-      font-size: 15pt;
-    }
-
-    .pdf-a4-portrait th,
-    .pdf-a4-portrait td {
-      border: 1px solid #1e293b;
-      padding: 8px 6px;
-      text-align: center;
-      vertical-align: middle;
-    }
-
-    .pdf-a4-portrait th {
-      background-color: #e0f2f1;
-      color: #000000;
-      font-weight: 700;
-    }
-
-    .pdf-a4-portrait .note-section {
-      font-size: 15pt;
-      line-height: 1.45;
-      margin-top: 12px;
-      padding: 10px 14px;
-      background-color: #f8fafc;
-      border-left: 4px solid #00897b;
-    }
-
-    .pdf-a4-portrait .sign-section {
-      margin-top: 32px;
+      height: 100%;
+      transform-style: preserve-3d;
       display: flex;
-      justify-content: flex-end;
-      font-size: 16pt;
+      align-items: center;
+      justify-content: center;
     }
 
-    .pdf-a4-portrait .sign-box {
+    /* Menu Cards */
+    .menu-card {
+      position: absolute;
+      width: 230px;
+      height: 280px;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
       text-align: center;
-      min-width: 240px;
+      cursor: pointer;
+      will-change: transform, opacity;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+      --card-color: #00e5ff;
+      --card-rgb: 0, 229, 255;
+    }
+
+    /* Side / Back Cards: Translucent Hologram */
+    .menu-card:not(.is-front) {
+      background: linear-gradient(155deg, rgba(10, 25, 47, 0.45) 0%, rgba(4, 12, 28, 0.62) 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(var(--card-rgb), 0.4);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(var(--card-rgb), 0.14);
+    }
+
+    /* Front-most Card: SOLID CRISP OPAQUE */
+    .menu-card.is-front {
+      background: linear-gradient(160deg, #09152b 0%, #050c1a 55%, #0b1c38 100%) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      opacity: 1 !important;
+      border: 2.5px solid var(--card-color);
+      box-shadow:
+        0 0 32px rgba(var(--card-rgb), 0.7),
+        0 0 70px rgba(var(--card-rgb), 0.32),
+        inset 0 0 24px rgba(var(--card-rgb), 0.24);
+      z-index: 50 !important;
+    }
+
+    /* Corner Tech Brackets on Front Card */
+    .menu-card.is-front::before,
+    .menu-card.is-front::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: #ffffff;
+      border-style: solid;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+    .menu-card.is-front::before {
+      top: 10px;
+      left: 10px;
+      border-width: 2.5px 0 0 2.5px;
+      border-top-left-radius: 6px;
+    }
+    .menu-card.is-front::after {
+      bottom: 10px;
+      right: 10px;
+      border-width: 0 2.5px 2.5px 0;
+      border-bottom-right-radius: 6px;
+    }
+
+    /* Discreet LINE Share Icon Button on Front Card Top-Right */
+    .card-share-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(6, 199, 85, 0.18);
+      border: 1.5px solid rgba(6, 199, 85, 0.75);
+      color: #4ade80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 60;
+      box-shadow: 0 0 12px rgba(6, 199, 85, 0.45);
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .menu-card.is-front .card-share-btn {
+      display: flex;
+    }
+    .card-share-btn:hover {
+      background: #06c755;
+      color: #ffffff;
+      transform: scale(1.12);
+      box-shadow: 0 0 18px rgba(6, 199, 85, 0.85);
+    }
+
+    .icon-ring {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      position: relative;
+      background: radial-gradient(circle, rgba(var(--card-rgb), 0.24) 0%, rgba(var(--card-rgb), 0.05) 70%);
+      border: 1.5px solid rgba(var(--card-rgb), 0.55);
+      box-shadow: 0 0 22px rgba(var(--card-rgb), 0.35);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .menu-card.is-front .icon-ring {
+      background: radial-gradient(circle, rgba(var(--card-rgb), 0.38) 0%, #071224 85%);
+      border: 2px solid var(--card-color);
+      box-shadow: 0 0 28px rgba(var(--card-rgb), 0.75), inset 0 0 14px rgba(var(--card-rgb), 0.45);
+      transform: scale(1.08);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.32;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-sub {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: rgba(226, 232, 240, 0.85);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Subtle Hidden Settings Trigger */
+    #subtle-gear-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 40;
+      transition: all 0.25s ease;
+    }
+    #subtle-gear-btn:hover {
+      background: rgba(15, 23, 42, 0.88);
+      border-color: var(--active-glow);
+      color: var(--active-glow);
+      box-shadow: 0 0 15px rgba(var(--active-glow-rgb), 0.5);
+      transform: rotate(45deg);
+    }
+
+    /* Top Center Compact AR Radar Status Pill */
+    #ar-status-pill {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(5, 12, 26, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(var(--active-glow-rgb), 0.45);
+      box-shadow: 0 0 18px rgba(var(--active-glow-rgb), 0.25);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 35;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar for Settings */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+    }
+
+    @media (max-width: 640px) {
+      .menu-card {
+        width: 195px;
+        height: 245px;
+        padding: 16px 14px;
+      }
+      .icon-ring {
+        width: 82px;
+        height: 82px;
+        margin-bottom: 14px;
+      }
+      .card-title {
+        font-size: 0.98rem;
+      }
+      #ar-status-pill {
+        top: auto;
+        bottom: 16px;
+        font-size: 0.7rem;
+        padding: 5px 12px;
+      }
     }
   </style>
 </head>
-
 <body>
 
-  <!-- Header -->
-  <div class="app-header text-center">
-    <div class="container" style="max-width: 740px;">
-      <span class="badge-unit mb-2 d-inline-block">
-        <i class="bi bi-hospital me-1"></i> หน่วยไตเทียม สถาบันบำราศนราดูร
-      </span>
-      <h3 class="fw-bold mb-1 mt-1">
-        <i class="bi bi-shield-plus me-1"></i> ระบบแปลผล Hepatitis & ใบนัดวัคซีน
-      </h3>
-      <p class="mb-0 small opacity-75">
-        <i class="bi bi-lock-fill me-1"></i> บันทึกข้อมูลเฉพาะในสมาร์ทโฟนเครื่องนี้ (Offline Ready)
-      </p>
+  <!-- Live AR Camera Feed & Sci-Fi Hand Skeleton Canvas -->
+  <div id="fallback-bg"></div>
+  <video id="ar-video" playsinline autoplay muted></video>
+  <div id="ar-vignette"></div>
+  <canvas id="three-canvas"></canvas>
+  <canvas id="ar-hand-canvas"></canvas>
+
+  <!-- Minimal Top-Left System Title (Double-click also opens Settings) -->
+  <header id="brand-header" ondblclick="openSettings()" title="ดับเบิลคลิกเพื่อตั้งค่าระบบ"
+    class="fixed top-4 left-5 z-30 cursor-pointer select-none">
+    <div class="flex items-center gap-2.5">
+      <span id="status-dot" class="w-2.5 h-2.5 rounded-full animate-pulse" style="background: var(--active-glow); box-shadow: 0 0 10px var(--active-glow);"></span>
+      <h1 id="display-system-title" class="font-sci text-sm sm:text-base font-bold tracking-wider text-white/95 drop-shadow">
+        SMART HEMO-HUB AR
+      </h1>
     </div>
+    <p id="display-system-subtitle" class="text-[11px] sm:text-xs text-slate-200/80 pl-5 drop-shadow">
+      หน่วยไตเทียม สถาบันบำราศนราดูร
+    </p>
+  </header>
+
+  <!-- Compact AR Gesture Radar Indicator -->
+  <div id="ar-status-pill">
+    <span id="ar-radar-dot" class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+    <span id="ar-radar-text">✋ แบมือ 1 ข้างเพื่อเรียกเมนูโฮโลแกรม</span>
   </div>
 
-  <div class="container" style="max-width: 740px;">
+  <!-- Subtle Discreet Settings Gear Button -->
+  <button id="subtle-gear-btn" onclick="openSettings()" title="ตั้งค่าระบบ & เมนู">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+  </button>
 
-    <!-- Navigation Tabs -->
-    <ul class="nav nav-pills nav-fill bg-white p-2 rounded-4 shadow-sm mb-4" id="mainTab" role="tablist">
-      <li class="nav-item" role="presentation">
-        <button class="nav-link active rounded-3 fw-semibold" id="screening-tab" data-bs-toggle="pill" data-bs-target="#screening-pane" type="button" role="tab">
-          <i class="bi bi-clipboard2-pulse me-1"></i> แปลผล & ออกใบนัด
+  <!-- 3D Grabbable Orbiting Menu Stage (Hidden until Open Palm Gesture!) -->
+  <main id="orbit-stage">
+    <div id="orbit-ring"></div>
+  </main>
+
+  <!-- In-App Holographic Website Frame (Supports Open-Palm "Ask Money" Gesture to Return HOME) -->
+  <div id="browser-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-950/95 backdrop-blur-md">
+    <!-- Persistent Top Bar -->
+    <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 bg-slate-900 border-b border-cyan-500/40 shadow-lg gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="frame-dot" class="w-3 h-3 rounded-full shrink-0" style="background: var(--active-glow); box-shadow: 0 0 10px var(--active-glow);"></span>
+        <div class="truncate">
+          <h2 id="frame-title" class="text-sm sm:text-base font-bold text-white truncate">ชื่อโปรแกรม</h2>
+          <p id="frame-url-text" class="text-[10px] sm:text-[11px] text-slate-400 truncate">🤲 แบมือหงายค้างเพื่อกลับหน้า HOME</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- แชร์เข้า LINE (Share Target Picker) -->
+        <button onclick="shareCurrentFrameMenu()"
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#06c755] hover:bg-[#05b34c] text-white shadow-[0_0_12px_rgba(6,199,85,0.45)] transition">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+          </svg>
+          <span>แชร์ LINE</span>
         </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link rounded-3 fw-semibold" id="history-tab" data-bs-toggle="pill" data-bs-target="#history-pane" type="button" role="tab">
-          <i class="bi bi-phone me-1"></i> ใบนัดในเครื่องนี้ <span class="badge bg-success rounded-pill ms-1" id="localCountBadge">0</span>
+        <!-- เปิดเต็มจอ -->
+        <button onclick="openCurrentFullWindow()"
+                class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+          เปิดเต็มจอ ↗
         </button>
-      </li>
-    </ul>
+        <!-- ปุ่มกลับหน้าหลัก HOME -->
+        <button onclick="closeBrowser()"
+                class="flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-[0_0_15px_rgba(0,229,255,0.6)] transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          HOME
+        </button>
+      </div>
+    </div>
 
-    <div class="tab-content" id="mainTabContent">
+    <!-- Content Area -->
+    <div class="relative flex-1 w-full bg-slate-950 overflow-hidden">
+      <div id="iframe-loader" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950 text-cyan-400 z-10">
+        <div class="w-10 h-10 border-4 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin mb-3"></div>
+        <p class="text-xs tracking-wider">กำลังเชื่อมต่อระบบ...</p>
+      </div>
 
-      <!-- TAB 1: แปลผลและออกใบนัด -->
-      <div class="tab-pane fade show active" id="screening-pane" role="tabpanel">
+      <!-- Fallback Card for sites that block iframe embedding (Google Sites / Canva) -->
+      <div id="iframe-blocked-card" class="hidden absolute inset-0 flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-900 to-slate-950 z-20">
+        <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 border-2 border-cyan-400/60 bg-cyan-500/10 text-cyan-300 shadow-[0_0_30px_rgba(0,229,255,0.3)]" id="blocked-icon-box"></div>
+        <h3 id="blocked-title" class="text-xl font-bold text-white mb-1">ชื่อระบบ</h3>
+        <p id="blocked-sub" class="text-sm text-slate-300 max-w-md mb-6">คำอธิบายระบบ</p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="openCurrentFullWindow()"
+                  class="px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-[0_0_25px_rgba(0,229,255,0.5)] transition">
+            🚀 เปิดเข้าใช้งานหน้าเว็บนี้
+          </button>
+          <button onclick="shareCurrentFrameMenu()"
+                  class="px-5 py-3 rounded-xl font-bold text-sm bg-[#06c755] hover:bg-[#05b34c] text-white shadow-[0_0_20px_rgba(6,199,85,0.45)] transition">
+            ส่งการ์ดให้เพื่อนใน LINE
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-5 max-w-sm">
+          * ทำท่า <b>แบมือขอเงิน (🤲)</b> ค้างไว้ 1 วินาที หรือกดปุ่ม <b>HOME</b> เพื่อกลับหน้าหลัก AR
+        </p>
+      </div>
 
-        <!-- Card 1: Anti-HCV -->
-        <div class="custom-card">
-          <div class="section-title">
-            <i class="bi bi-droplet-half"></i>
-            <span>1. ผลการทดสอบ Anti-HCV (ไวรัสตับอักเสบซี)</span>
+      <iframe id="app-iframe" class="w-full h-full border-0 bg-white" onload="onIframeLoaded()"></iframe>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5">
+    <div class="w-full max-w-4xl max-h-[92vh] flex flex-col bg-slate-900 border border-cyan-500/40 rounded-2xl shadow-[0_0_50px_rgba(0,229,255,0.2)] overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slate-950/90 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+          <h2 class="text-base sm:text-lg font-bold text-white">ตั้งค่าระบบ AR และจัดการเมนู 3D</h2>
+        </div>
+        <button onclick="closeSettings()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+        <!-- Gesture Legend Guide -->
+        <div class="bg-cyan-950/35 border border-cyan-500/35 rounded-xl p-3.5 text-xs text-cyan-100 space-y-1.5">
+          <div class="font-bold text-cyan-300 text-sm">🦾 คู่มือควบคุมท่าทางมือ AR (Iron Man Mode):</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <div>• <b>แบมือ 1 ข้าง (✋):</b> เรียกแผงเมนูโฮโลแกรมขึ้นมา</div>
+            <div>• <b>มือหนึ่งแบไว้ + อีกมือปัดซ้าย/ขวา:</b> หมุนเลื่อนสลับเมนู</div>
+            <div>• <b>หุบมือ / เก็บมือ (✊):</b> พับเก็บซ่อนเมนูทั้งหมด</div>
+            <div>• <b>ทำท่า OK (👌) หรือ ดับเบิลคลิก:</b> เลือกเปิดลิงก์เมนูตรงกลาง</div>
+            <div class="sm:col-span-2">• <b>ทำท่าแบมือขอเงิน (🤲 หงายมือค้าง 1 วิ):</b> ปิดหน้าเว็บและกลับหน้าหลัก HOME</div>
           </div>
-
-          <div class="test-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
-            <span class="fw-semibold text-secondary"><i class="bi bi-virus me-1"></i> ผลตรวจ Anti-HCV:</span>
-            <div class="d-flex gap-2">
-              <input type="radio" class="btn-check" name="resultHCV" id="positiveHCV" value="Positive" autocomplete="off">
-              <label class="btn btn-outline-danger" for="positiveHCV"><i class="bi bi-plus-circle me-1"></i> Positive</label>
-
-              <input type="radio" class="btn-check" name="resultHCV" id="negativeHCV" value="Negative" autocomplete="off">
-              <label class="btn btn-outline-success" for="negativeHCV"><i class="bi bi-dash-circle me-1"></i> Negative</label>
-            </div>
-          </div>
-
-          <div id="recommendationHCV"></div>
         </div>
 
-        <!-- Card 2: Hepatitis B -->
-        <div class="custom-card">
-          <div class="section-title">
-            <i class="bi bi-shield-check"></i>
-            <span>2. ผลการทดสอบ Hepatitis B (ไวรัสตับอักเสบบี)</span>
+        <!-- Section 1: Controls & System Name -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+          <div>
+            <label class="block text-xs font-semibold text-cyan-300 mb-1">ชื่อระบบหลัก (System Title)</label>
+            <input id="input-sys-title" type="text" placeholder="เช่น SMART HEMO-HUB AR"
+                   class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-cyan-300 mb-1">ชื่อหน่วยงาน / คำอธิบายรอง</label>
+            <input id="input-sys-subtitle" type="text" placeholder="เช่น หน่วยไตเทียม สถาบันบำราศนราดูร"
+                   class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none">
           </div>
 
-          <!-- HBsAg -->
-          <div class="test-box d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div>
-              <span class="fw-bold text-primary d-block">HBsAg</span>
-              <small class="text-muted">แอนติเจนผิวของเชื้อไวรัสตับอักเสบบี</small>
-            </div>
-            <div class="d-flex gap-2">
-              <input type="radio" class="btn-check" name="HBsAg" id="positiveHBsAg" value="Positive" autocomplete="off">
-              <label class="btn btn-outline-danger" for="positiveHBsAg"><i class="bi bi-plus-circle me-1"></i> Positive</label>
+          <!-- Toggles for SFX & AR Camera -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" id="toggle-sfx-btn" onclick="toggleSfx()"
+                    class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition">
+              <span id="sfx-icon-span">🔊</span>
+              <span id="sfx-label-span">เสียงเอฟเฟคไซไฟ: เปิด</span>
+            </button>
 
-              <input type="radio" class="btn-check" name="HBsAg" id="negativeHBsAg" value="Negative" autocomplete="off">
-              <label class="btn btn-outline-success" for="negativeHBsAg"><i class="bi bi-dash-circle me-1"></i> Negative</label>
-            </div>
+            <button type="button" id="toggle-ar-btn" onclick="toggleArCamera()"
+                    class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition">
+              <span>📷</span>
+              <span id="ar-label-span">กล้อง AR ตรวจจับมือ: เปิด</span>
+            </button>
+
+            <button type="button" onclick="forceRevealMenuManual()"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-amber-500/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 transition">
+              <span>👁️</span> ค้างเมนูไว้ (ไม่ต้องแบมือ)
+            </button>
           </div>
 
-          <!-- Anti-HBs -->
-          <div class="test-box d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div>
-              <span class="fw-bold text-primary d-block">Anti-HBs</span>
-              <small class="text-muted">ภูมิคุ้มกันต่อเชื้อไวรัสตับอักเสบบี</small>
-            </div>
-            <div class="d-flex gap-2">
-              <input type="radio" class="btn-check" name="AntiHBs" id="positiveAntiHBs" value="Positive" autocomplete="off">
-              <label class="btn btn-outline-danger" for="positiveAntiHBs"><i class="bi bi-plus-circle me-1"></i> Positive</label>
-
-              <input type="radio" class="btn-check" name="AntiHBs" id="negativeAntiHBs" value="Negative" autocomplete="off">
-              <label class="btn btn-outline-success" for="negativeAntiHBs"><i class="bi bi-dash-circle me-1"></i> Negative</label>
+          <!-- Fallback Background Upload / URL -->
+          <div>
+            <label class="block text-xs font-semibold text-cyan-300 mb-1">ภาพพื้นหลังสำรอง (กรณีไม่เปิดกล้อง)</label>
+            <div class="flex gap-2">
+              <input id="input-bg-url" type="text" placeholder="วางลิงก์รูปภาพ หรือกดอัปโหลด ->"
+                     class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
+              <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-cyan-300 cursor-pointer shrink-0 flex items-center">
+                อัปโหลดภาพ
+                <input type="file" accept="image/*" class="hidden" onchange="handleBgUpload(event)">
+              </label>
             </div>
           </div>
-
-          <!-- Anti-HBc -->
-          <div class="test-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
-            <div>
-              <span class="fw-bold text-primary d-block">Anti-HBc</span>
-              <small class="text-muted">ภูมิคุ้มกันต่อแกนกลางไวรัสตับอักเสบบี</small>
-            </div>
-            <div class="d-flex gap-2">
-              <input type="radio" class="btn-check" name="AntiHBc" id="positiveAntiHBc" value="Positive" autocomplete="off">
-              <label class="btn btn-outline-danger" for="positiveAntiHBc"><i class="bi bi-plus-circle me-1"></i> Positive</label>
-
-              <input type="radio" class="btn-check" name="AntiHBc" id="negativeAntiHBc" value="Negative" autocomplete="off">
-              <label class="btn btn-outline-success" for="negativeAntiHBc"><i class="bi bi-dash-circle me-1"></i> Negative</label>
-            </div>
-          </div>
-
-          <div id="recommendationHBV"></div>
         </div>
 
-        <!-- Card 3: ฟอร์มนัดหมายฉีดวัคซีน -->
-        <div id="appointmentSection" style="display: none;">
-          <div class="custom-card">
-            <div class="section-title">
-              <i class="bi bi-calendar2-check"></i>
-              <span>3. ออกใบนัดหมายฉีดวัคซีนป้องกันไวรัสตับอักเสบบี</span>
-            </div>
-
-            <form id="appointmentForm">
-              <div class="row g-3">
-                <div class="col-md-4">
-                  <label class="form-label fw-medium"><i class="bi bi-calendar-event me-1 text-success"></i> วันที่ออกใบนัด</label>
-                  <input type="text" class="form-control" id="appointmentDate" readonly>
-                </div>
-                <div class="col-md-8">
-                  <label class="form-label fw-medium"><i class="bi bi-person-vcard me-1 text-success"></i> ชื่อ-นามสกุลผู้ป่วย <span class="text-danger">*</span></label>
-                  <input type="text" class="form-control" id="patientName" placeholder="ระบุคำนำหน้า ชื่อ-นามสกุล" required>
-                </div>
-
-                <div class="col-md-6">
-                  <label class="form-label fw-medium"><i class="bi bi-capsule me-1 text-success"></i> ชื่อวัคซีน</label>
-                  <select class="form-select" id="vaccineName">
-                    <option value="Recombivax HB">Recombivax HB</option>
-                    <option value="Engerix-B">Engerix-B</option>
-                  </select>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label fw-medium"><i class="bi bi-eyedropper me-1 text-success"></i> ขนาดยา (mcg)</label>
-                  <input type="number" class="form-control" id="vaccineDose" value="40">
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label fw-medium"><i class="bi bi-bandaid me-1 text-success"></i> วิธีบริหารยา</label>
-                  <select class="form-select" id="administration">
-                    <option value="เข้ากล้ามเนื้อ (IM)">เข้ากล้ามเนื้อ (IM)</option>
-                  </select>
-                </div>
-
-                <div class="col-md-6">
-                  <label class="form-label fw-medium"><i class="bi bi-calendar-plus me-1 text-primary"></i> วันที่ฉีดเข็มที่ 1 (Day 0) <span class="text-danger">*</span></label>
-                  <input type="date" class="form-control" id="firstDoseDate" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-medium"><i class="bi bi-person-badge me-1 text-primary"></i> ชื่อพยาบาลผู้ฉีด/ผู้นัด <span class="text-danger">*</span></label>
-                  <input type="text" class="form-control" id="administeredBy" placeholder="ระบุชื่อพยาบาล" required>
-                </div>
-
-                <!-- ตารางนัดอัตโนมัติ -->
-                <div class="col-12">
-                  <div class="p-3 rounded-4" style="background-color: #f0fdfa; border: 1px dashed #00897b;">
-                    <div class="fw-semibold text-success mb-2">
-                      <i class="bi bi-clock-history me-1"></i> ตารางนัดฉีดต่อเนื่องอัตโนมัติ (0, 1, 2, 6 เดือน)
-                    </div>
-                    <div class="row g-2">
-                      <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1">เข็มที่ 2 (ครบ 1 เดือน)</label>
-                        <input type="date" class="form-control form-control-sm" id="nextDose1Month">
-                      </div>
-                      <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1">เข็มที่ 3 (ครบ 2 เดือน)</label>
-                        <input type="date" class="form-control form-control-sm" id="nextDose2Months">
-                      </div>
-                      <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1">เข็มที่ 4 (ครบ 6 เดือน)</label>
-                        <input type="date" class="form-control form-control-sm" id="nextDose6Months">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- ปุ่มจัดการ PDF และบันทึกในเครื่อง -->
-              <div class="row g-2 mt-4">
-                <div class="col-6 col-md-3">
-                  <button type="button" class="btn btn-mint w-100 py-2" id="btnSaveLocal">
-                    <i class="bi bi-phone-fill d-block fs-5"></i> บันทึกในเครื่อง
-                  </button>
-                </div>
-                <div class="col-6 col-md-3">
-                  <button type="button" class="btn btn-outline-primary w-100 rounded-4 py-2 fw-semibold" id="btnPreviewPdf">
-                    <i class="bi bi-eye-fill d-block fs-5"></i> ดูใบนัด A4
-                  </button>
-                </div>
-                <div class="col-6 col-md-3">
-                  <button type="button" class="btn btn-navy w-100 py-2" id="btnDownloadPdf">
-                    <i class="bi bi-file-earmark-arrow-down-fill d-block fs-5"></i> โหลดไฟล์ PDF
-                  </button>
-                </div>
-                <div class="col-6 col-md-3">
-                  <button type="button" class="btn btn-share w-100 py-2" id="btnSharePdf">
-                    <i class="bi bi-share-fill d-block fs-5"></i> แชร์ส่งต่อ
-                  </button>
-                </div>
-              </div>
-            </form>
+        <!-- Section 2: Google Sheets Sync -->
+        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+              <span>📊</span> เชื่อมต่อ Google Apps Script Web App URL (สำหรับบันทึก/ซิงค์ Google Sheets)
+            </label>
+            <button type="button" onclick="syncFromGoogleSheet()" class="text-xs text-cyan-400 hover:underline">
+              ดึงข้อมูลล่าสุดจาก Sheet ↻
+            </button>
           </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/...../exec"
+                   class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:border-emerald-400 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Section 3: Menu List Editor -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white">รายการเมนูโปรแกรม & สีเรืองแสงของการ์ด</h3>
+            <button type="button" onclick="addNewMenuItem()"
+                    class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow transition">
+              + เพิ่มเมนูใหม่
+            </button>
+          </div>
+
+          <div id="menu-editor-list" class="space-y-3"></div>
         </div>
 
       </div>
 
-      <!-- TAB 2: ประวัติใบนัดที่บันทึกในสมาร์ทโฟน -->
-      <div class="tab-pane fade" id="history-pane" role="tabpanel">
-        <div class="custom-card">
-          <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-            <div class="section-title mb-0 border-0 pb-0">
-              <i class="bi bi-phone-vibrate"></i>
-              <span>ประวัติใบนัดที่เก็บในเครื่องนี้</span>
-            </div>
-            <button class="btn btn-sm btn-outline-danger rounded-pill" id="btnClearLocalHistory">
-              <i class="bi bi-trash3 me-1"></i> ล้างทั้งหมด
-            </button>
-          </div>
-          <div id="localHistoryList"></div>
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slate-950/90 border-t border-slate-800">
+        <button type="button" onclick="resetDefaultMenus()" class="text-xs text-slate-400 hover:text-rose-400 transition">
+          รีเซ็ตค่าเริ่มต้น
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeSettings()"
+                  class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition">
+            ยกเลิก
+          </button>
+          <button type="button" onclick="saveAllSettings()"
+                  class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs sm:text-sm font-bold shadow-[0_0_20px_rgba(0,229,255,0.4)] transition">
+            💾 บันทึกข้อมูล & ซิงค์ Sheet
+          </button>
         </div>
       </div>
 
     </div>
   </div>
-
-  <!-- Modal แสดงตัวอย่างใบนัดขนาด A4 แนวตั้ง -->
-  <div class="modal fade" id="pdfPreviewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-      <div class="modal-content rounded-4 border-0 shadow">
-        <div class="modal-header bg-dark text-white rounded-top-4">
-          <h5 class="modal-title"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>ตัวอย่างใบนัด (A4 แนวตั้ง • TH Sarabun 16)</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body bg-secondary-subtle p-3 overflow-auto" id="previewModalBody">
-          <!-- เนื้อหาใบนัดจะถูกแทรกตรงนี้ -->
-        </div>
-        <div class="modal-footer bg-light rounded-bottom-4 d-flex justify-content-between flex-wrap gap-2">
-          <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">ปิด</button>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-navy rounded-pill" id="modalDownloadBtn">
-              <i class="bi bi-download me-1"></i> โหลดไฟล์ PDF
-            </button>
-            <button type="button" class="btn btn-share rounded-pill" id="modalShareBtn">
-              <i class="bi bi-share-fill me-1"></i> แชร์ส่งต่อ PDF
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- พื้นที่ซ่อนสำหรับเรนเดอร์ HTML เป็น PDF (กำหนดความกว้างคงที่ 680px เพื่อให้ขนาดตัวอักษร Sarabun 16pt พอดีหน้า A4 แนวตั้ง) -->
-  <div style="position: fixed; left: -9999px; top: 0; width: 720px;">
-    <div id="hiddenPdfRenderTarget"></div>
-  </div>
-
-  <!-- Scripts -->
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <script>
-    const LOCAL_STORAGE_KEY = "bamras_hbv_local_records_v3";
-    let activeAppointmentData = null;
-    let preGeneratedPdfFile = null;
+    // ==========================================
+    // 1. CONFIG & ICON LIBRARY & GLOW PRESETS
+    // ==========================================
+    const LIFF_ID = '2007625222-TFpQxhJE';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwdcTiXM2kwYhKkfyNnHjQu4XpJYtKNE1vkeLx-t1jUr2Ni3KnSttvQkvFQOSbdDj6eOQ/exec';
+    const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
 
-    $(document).ready(function () {
-      const todayThai = new Date().toLocaleDateString('th-TH', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-      $('#appointmentDate').val(todayThai);
+    const ICONS = {
+      kidney: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 4C6.5 4 4 6.7 4 10c0 2.5 1.3 4.5 2.5 6 1.2 1.5 2 4 4 4 1.5 0 2.5-1.2 2.5-2.8 0-1.4-1-2.2-1-3.7s1.2-2.5 1.2-4.2C13.2 6.5 11.8 4 9.5 4z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 4c3 0 5.5 2.7 5.5 6 0 2.5-1.3 4.5-2.5 6-1.2 1.5-2 4-4 4-1.5 0-2.5-1.2-2.5-2.8 0-1.4 1-2.2 1-3.7s-1.2-2.5-1.2-4.2C10.8 6.5 12.2 4 14.5 4z"/></svg>`,
+      water: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>`,
+      shield: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
+      syringe: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 2l4 4m-2-2l-3.5 3.5M14 6l4 4m-9.5 1.5L15 5l4 4-6.5 6.5m-4-4L5 15v4h4l3.5-3.5m-4-4l4 4M3 21l2-2"/></svg>`,
+      pill: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 20.5l10-10a4.95 4.95 0 10-7-7l-10 10a4.95 4.95 0 107 7zM8.5 8.5l7 7"/></svg>`,
+      box: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>`,
+      biohazard: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 10V4m0 0a4 4 0 00-3.46 2M12 4a4 4 0 013.46 2m-5.2 7l-5.2 3m0 0a4 4 0 003.46 2m-3.46-2a4 4 0 010-4m8.66 1l5.2 3m0 0a4 4 0 01-3.46 2m3.46-2a4 4 0 000-4"/></svg>`,
+      pulse: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-9 4 18 3-9h4"/></svg>`,
+      flask: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L4.5 18A2 2 0 006.2 21h11.6a2 2 0 001.7-3L14 8.5V3"/></svg>`,
+      cpu: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 6h3M1 9h3m-3 6h3"/></svg>`,
+      chart: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M9 17V9m4 8V5m4 12v-6"/></svg>`,
+      book: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>`
+    };
 
-      renderLocalHistory();
+    const ICON_LABELS = {
+      kidney: 'ไตเทียม (Kidney)',
+      water: 'ระบบน้ำ RO (Water)',
+      shield: 'ความปลอดภัย (Safety)',
+      syringe: 'การให้ยา/หลอดฉีดยา',
+      pill: 'คำนวณขนาดยา (Drug)',
+      box: 'คลังเวชภัณฑ์ (Stock)',
+      biohazard: 'เฝ้าระวังเชื้อ (IC)',
+      pulse: 'สัญญาณชีพ/ฉุกเฉิน',
+      flask: 'น้ำยาฆ่าเชื้อ/Lab',
+      cpu: 'ระบบอัจฉริยะ (AI)',
+      chart: 'ตัวชี้วัด (KPI)',
+      book: 'คู่มือ/SOP'
+    };
 
-      $('input[name="resultHCV"]').on('change', showRecommendationHCV);
-      $('input[name="HBsAg"], input[name="AntiHBs"], input[name="AntiHBc"]').on('change', showRecommendationHBV);
+    const ICON_EMOJIS = {
+      kidney: '🩺',
+      water: '💧',
+      shield: '🛡️',
+      syringe: '💉',
+      pill: '💊',
+      box: '📦',
+      biohazard: '☣️',
+      pulse: '💓',
+      flask: '🧪',
+      cpu: '🤖',
+      chart: '📊',
+      book: '📘'
+    };
 
-      $('#firstDoseDate').on('change', function () {
-        const firstDose = $(this).val();
-        if (firstDose) {
-          $('#nextDose1Month').val(calculateNextDoseDate(firstDose, 1));
-          $('#nextDose2Months').val(calculateNextDoseDate(firstDose, 2));
-          $('#nextDose6Months').val(calculateNextDoseDate(firstDose, 6));
-        }
-      });
+    const GLOW_PRESETS = [
+      { name: 'ฟ้าไซไฟ (Cyan)', hex: '#00e5ff' },
+      { name: 'เขียวมิ้นต์ (Mint)', hex: '#10b981' },
+      { name: 'ทองอำพัน (Gold)', hex: '#f59e0b' },
+      { name: 'น้ำเงินโคบอลต์ (Blue)', hex: '#3b82f6' },
+      { name: 'ม่วงไซเบอร์ (Purple)', hex: '#a855f7' },
+      { name: 'ชมพูนีออน (Pink)', hex: '#ec4899' },
+      { name: 'แดงฉุกเฉิน (Crimson)', hex: '#ef4444' }
+    ];
 
-      // 1. บันทึกลงเครื่อง
-      $('#btnSaveLocal').on('click', function () {
-        const data = getAppointmentData();
-        if (!data) return;
+    const DEFAULT_MENUS = [
+      { id: 1, title: 'HD Fall Safety Model', subtitle: 'ประเมินความเสี่ยงพลัดตกหกล้ม (Hendrich)', url: 'https://kidneybidi.my.canva.site/hendrich-model-ui', icon: 'shield', color: '#10b981' },
+      { id: 2, title: 'Antibiotic Lock Calculator', subtitle: 'คำนวณการผสมยา Antibiotic Lock', url: 'https://sites.google.com/view/smartantibioticlockcalculators/full-page-embed', icon: 'syringe', color: '#a855f7' },
+      { id: 3, title: 'HD Drug Dialyzability', subtitle: 'การปรับขนาดยาในผู้ป่วยฟอกเลือด', url: 'https://sites.google.com/view/hddrugdialyzability/full-page-embed', icon: 'pill', color: '#f59e0b' },
+      { id: 4, title: 'HD Complications Guide', subtitle: 'แนวทางจัดการภาวะแทรกซ้อนขณะฟอกเลือด', url: 'https://sites.google.com/view/hd-complications/full-page-embed', icon: 'pulse', color: '#ef4444' },
+      { id: 5, title: 'Smart RO 3D Analytics', subtitle: 'ระบบน้ำบริสุทธิ์ RO แบบ 3 มิติ', url: 'https://eyebidi-aom.github.io/RO3dbidi/', icon: 'water', color: '#3b82f6' },
+      { id: 6, title: 'Hemodialysis Web App', subtitle: 'ระบบสารสนเทศหน่วยไตเทียม', url: 'https://script.google.com/macros/s/AKfycbz2E-kTI-sQw8nH3pMBdZOmA83sioeBlzioL9mdGUy7tDGIGIOrfpHxMykDFd9uKZbSLg/exec', icon: 'kidney', color: '#00e5ff' }
+    ];
 
-        saveToLocalStorage(data);
-        Swal.fire({
-          icon: 'success',
-          title: 'บันทึกในเครื่องเรียบร้อย!',
-          text: 'สามารถเปิดดู โหลด หรือแชร์ส่งต่อได้ในแท็บ "ใบนัดในเครื่องนี้"',
-          timer: 2000,
-          showConfirmButton: false
-        });
-      });
+    // ==========================================
+    // 2. APPLICATION STATE & LINE PROFILE
+    // ==========================================
+    let state = {
+      systemTitle: 'SMART HEMO-HUB AR',
+      systemSubtitle: 'หน่วยไตเทียม สถาบันบำราศนราดูร',
+      bgUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2000&q=85',
+      gasUrl: DEFAULT_GAS_URL,
+      sfxEnabled: true,
+      arCameraEnabled: true,
+      menus: JSON.parse(JSON.stringify(DEFAULT_MENUS))
+    };
 
-      // 2. ดูตัวอย่างใบนัด
-      $('#btnPreviewPdf').on('click', async function () {
-        const data = getAppointmentData();
-        if (!data) return;
+    let lineSenderProfile = {
+      displayName: 'พยาบาลอ้อม',
+      pictureUrl: DEFAULT_AVATAR
+    };
 
-        saveToLocalStorage(data);
-        activeAppointmentData = data;
-        $('#previewModalBody').html(buildAppointmentHtml(data));
+    let currentOpenedMenu = null;
+    let isHudRevealed = false;       // เริ่มต้นซ่อนเมนูไว้จนกว่าจะแบมือ 1 ข้าง
+    let forcePinMenu = false;        // โหมดค้างเมนูเผื่อไม่มีกล้อง
 
-        preGeneratedPdfFile = await createPdfFileObject(data);
-        new bootstrap.Modal(document.getElementById('pdfPreviewModal')).show();
-      });
-
-      // 3. โหลดไฟล์ PDF
-      $('#btnDownloadPdf').on('click', async function () {
-        const data = getAppointmentData();
-        if (!data) return;
-        saveToLocalStorage(data);
-        await triggerDownloadPdf(data);
-      });
-
-      $('#modalDownloadBtn').on('click', async function () {
-        if (!activeAppointmentData) return;
-        await triggerDownloadPdf(activeAppointmentData);
-      });
-
-      // 4. แชร์ส่งต่อ PDF
-      $('#btnSharePdf').on('click', async function () {
-        const data = getAppointmentData();
-        if (!data) return;
-        saveToLocalStorage(data);
-        await triggerSharePdf(data);
-      });
-
-      $('#modalShareBtn').on('click', async function () {
-        if (!activeAppointmentData) return;
-        await triggerSharePdf(activeAppointmentData, preGeneratedPdfFile);
-      });
-
-      // ล้างประวัติทั้งหมด
-      $('#btnClearLocalHistory').on('click', function () {
-        Swal.fire({
-          title: 'ยืนยันการล้างประวัติ?',
-          text: 'ข้อมูลใบนัดที่เก็บในเครื่องนี้จะถูกลบทั้งหมด',
-          icon: 'warning',
-          showCancelButton: true,
-          confirmButtonColor: '#d33',
-          confirmButtonText: 'ลบทั้งหมด',
-          cancelButtonText: 'ยกเลิก'
-        }).then((res) => {
-          if (res.isConfirmed) {
-            localStorage.removeItem(LOCAL_STORAGE_KEY);
-            renderLocalHistory();
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('hemoHub3D_AR_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!state.gasUrl) state.gasUrl = DEFAULT_GAS_URL;
+          if (!state.menus || state.menus.length === 0) {
+            state.menus = JSON.parse(JSON.stringify(DEFAULT_MENUS));
           }
-        });
-      });
-    });
-
-    function calculateNextDoseDate(startDate, monthsToAdd) {
-      const date = new Date(startDate);
-      date.setMonth(date.getMonth() + monthsToAdd);
-      return date.toISOString().split('T')[0];
-    }
-
-    function showRecommendationHCV() {
-      const result = document.querySelector('input[name="resultHCV"]:checked')?.value;
-      const box = document.getElementById('recommendationHCV');
-      if (result === 'Negative') {
-        box.innerHTML = `
-          <div class="result-card-negative">
-            <h5 class="fw-bold text-success mb-2"><i class="bi bi-check-circle-fill me-2"></i>แปลผล: ไม่พบการติดเชื้อไวรัสตับอักเสบซี (Anti-HCV Negative)</h5>
-            <ul class="mb-0 small">
-              <li>ควรติดตามค่าการทำงานของตับ (ALT) ทุก 1 เดือน</li>
-              <li>ตรวจคัดกรอง Anti-HCV ซ้ำทุก 6 เดือน ตามมาตรฐานหน่วยไตเทียม</li>
-            </ul>
-          </div>`;
-      } else if (result === 'Positive') {
-        box.innerHTML = `
-          <div class="result-card-positive">
-            <h5 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>แปลผล: ตรวจพบภูมิคุ้มกันไวรัสตับอักเสบซี (Anti-HCV Positive)</h5>
-            <p class="small mb-2"><strong>หมายเหตุ:</strong> ต้องส่งตรวจยืนยัน HCV RNA / NAT เพื่อแยกภาวะ "กำลังติดเชื้อ" หรือ "เคยติดเชื้อและหายแล้ว"</p>
-            <ul class="mb-0 small">
-              <li><strong>1. รายงานแพทย์:</strong> ส่งตรวจยืนยัน HCV RNA ทันที</li>
-              <li><strong>2. การจัดการเครื่องและรอบฟอก:</strong> จัดกลุ่มผู้ป่วย แยกเครื่องฟอกเลือด และจัดรอบฟอกท้ายวัน</li>
-              <li><strong>3. การฆ่าเชื้อ:</strong> ทำความสะอาดพื้นผิวภายนอกเครื่องด้วย 0.5% Sodium Hypochlorite ทันทีหลัง Off HD และสวม PPE เคร่งครัด</li>
-            </ul>
-          </div>`;
+        }
+      } catch (e) {
+        console.warn('Storage read error', e);
       }
+      applyVisualSettings();
     }
 
-    function showRecommendationHBV() {
-      const HBsAg = document.querySelector('input[name="HBsAg"]:checked')?.value;
-      const AntiHBs = document.querySelector('input[name="AntiHBs"]:checked')?.value;
-      const AntiHBc = document.querySelector('input[name="AntiHBc"]:checked')?.value;
-      const box = document.getElementById('recommendationHBV');
-      const appSection = document.getElementById('appointmentSection');
+    function saveLocalState() {
+      localStorage.setItem('hemoHub3D_AR_v1', JSON.stringify(state));
+    }
 
-      if (!HBsAg || !AntiHBs || !AntiHBc) return;
+    function applyVisualSettings() {
+      document.getElementById('display-system-title').textContent = state.systemTitle || 'SMART HEMO-HUB AR';
+      document.getElementById('display-system-subtitle').textContent = state.systemSubtitle || '';
+      if (state.bgUrl) {
+        document.getElementById('fallback-bg').style.backgroundImage = `url('${state.bgUrl}')`;
+      }
+      updateSettingsToggleUI();
+    }
 
-      appSection.style.display = 'none';
+    function hexToRgb(hex) {
+      const clean = (hex || '#00e5ff').replace('#', '');
+      const bigint = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `${r}, ${g}, ${b}`;
+    }
 
-      if (HBsAg === 'Negative' && AntiHBs === 'Negative' && AntiHBc === 'Negative') {
-        box.innerHTML = `
-          <div class="result-card-warning">
-            <h5 class="fw-bold text-warning-emphasis mb-2"><i class="bi bi-shield-exclamation me-2"></i>แปลผล: ยังไม่เคยติดเชื้อ และยังไม่มีภูมิคุ้มกัน</h5>
-            <ul class="mb-0 small">
-              <li><strong>คำแนะนำ:</strong> ให้ฉีดวัคซีนป้องกันไวรัสตับอักเสบบี (Recombivax HB หรือ Engerix-B ขนาด 40 mcg) เข้ากล้ามเนื้อ ครบ 4 เข็ม ที่ <strong>0, 1, 2 และ 6 เดือน</strong></li>
-              <li>กรุณากรอกข้อมูลด้านล่างเพื่อสร้างใบนัด PDF และส่งต่อให้ผู้ป่วย</li>
-            </ul>
-          </div>`;
-        appSection.style.display = 'block';
-      } else if (HBsAg === 'Negative' && AntiHBs === 'Positive' && AntiHBc === 'Positive') {
-        box.innerHTML = `
-          <div class="result-card-negative">
-            <h5 class="fw-bold text-success mb-2"><i class="bi bi-shield-fill-check me-2"></i>แปลผล: มีภูมิคุ้มกันจากการเคยติดเชื้อมาก่อน</h5>
-            <p class="mb-0 small"><strong>คำแนะนำ:</strong> ไม่ต้องฉีดวัคซีนเพิ่ม</p>
-          </div>`;
-      } else if (HBsAg === 'Negative' && AntiHBs === 'Positive' && AntiHBc === 'Negative') {
-        box.innerHTML = `
-          <div class="result-card-negative">
-            <h5 class="fw-bold text-success mb-2"><i class="bi bi-shield-fill-check me-2"></i>แปลผล: มีภูมิคุ้มกันจากการฉีดวัคซีน</h5>
-            <p class="mb-0 small"><strong>คำแนะนำ:</strong> ตรวจติดตามระดับ Anti-HBs ประจำปี หากระดับ <strong>น้อยกว่า 10 mIU/ml</strong> ให้ฉีดวัคซีนกระตุ้น (Booster dose) 40 mcg</p>
-          </div>`;
-      } else if (HBsAg === 'Positive' && AntiHBs === 'Negative' && AntiHBc === 'Positive') {
-        box.innerHTML = `
-          <div class="result-card-positive">
-            <h5 class="fw-bold text-danger mb-2"><i class="bi bi-radioactive me-2"></i>แปลผล: ติดเชื้อไวรัสตับอักเสบบี (HBsAg Positive)</h5>
-            <ul class="mb-0 small">
-              <li><strong>การแยกโซน/เครื่อง:</strong> แยกเครื่องไตเทียม อุปกรณ์ และอ่างล้างตัวกรองเฉพาะผู้ป่วย Hep B ออกจากผู้ป่วยทั่วไป</li>
-              <li><strong>การจัดการรอบฟอก:</strong> จัดรอบฟอกเลือดให้อยู่รอบท้ายสุด หรือตำแหน่งปลายน้ำ RO</li>
-              <li><strong>การป้องกันและฆ่าเชื้อ:</strong> สวม PPE เคร่งครัด ทำ Disinfection เครื่องทันทีหลัง Off HD และเช็ดภายนอกด้วย 0.5% Sodium Hypochlorite</li>
-              <li><strong>การเฝ้าระวัง:</strong> รายงานแพทย์ แจ้งผู้ป่วย และติดตามผล Anti-HBc ของผู้ป่วยในรอบเดียวกัน</li>
-            </ul>
-          </div>`;
-      } else if (HBsAg === 'Negative' && AntiHBs === 'Negative' && AntiHBc === 'Positive') {
-        box.innerHTML = `
-          <div class="result-card-warning">
-            <h5 class="fw-bold text-warning-emphasis mb-2"><i class="bi bi-info-circle-fill me-2"></i>แปลผล: Isolated Anti-HBc Positive (เคยติดเชื้อจนหาย รอภูมิขึ้น หรือเป็นพาหะแฝง)</h5>
-            <p class="mb-0 small"><strong>คำแนะนำ:</strong> รายงานแพทย์เพื่อพิจารณาส่งตรวจ HBV DNA หรือให้วัคซีนสูตรผู้ป่วยภูมิคุ้มกันบกพร่อง (Immunocompromised)</p>
-          </div>`;
+    // ==========================================
+    // 3. HUD REVEAL / HIDE TRANSITIONS (IRON MAN EFFECT)
+    // ==========================================
+    function setHudVisibility(show) {
+      if (forcePinMenu) show = true;
+      if (isHudRevealed === show) return;
+      isHudRevealed = show;
+
+      const stage = document.getElementById('orbit-stage');
+      const threeCanvas = document.getElementById('three-canvas');
+
+      if (show) {
+        stage.classList.add('hud-open');
+        threeCanvas.classList.add('visible');
+        playHudPowerSound(true);
       } else {
-        box.innerHTML = `
-          <div class="result-card-warning">
-            <h5 class="fw-bold text-warning-emphasis mb-2"><i class="bi bi-question-circle-fill me-2"></i>แปลผล: รูปแบบผลเลือดไม่จำเพาะ</h5>
-            <p class="mb-0 small"><strong>คำแนะนำ:</strong> กรุณารายงานแพทย์เพื่อทบทวนผลตรวจซ้ำอีกครั้ง</p>
-          </div>`;
+        stage.classList.remove('hud-open');
+        threeCanvas.classList.remove('visible');
+        playHudPowerSound(false);
       }
     }
 
-    function getAppointmentData() {
-      const patientName = $('#patientName').val().trim();
-      const firstDoseDate = $('#firstDoseDate').val();
-      const administeredBy = $('#administeredBy').val().trim();
+    function forceRevealMenuManual() {
+      forcePinMenu = !forcePinMenu;
+      setHudVisibility(forcePinMenu);
+      closeSettings();
+    }
 
-      if (!patientName || !firstDoseDate || !administeredBy) {
-        Swal.fire({
-          icon: 'warning',
-          title: 'กรอกข้อมูลไม่ครบถ้วน',
-          text: 'กรุณาระบุชื่อผู้ป่วย วันที่ฉีดเข็มแรก และชื่อพยาบาลผู้ฉีด'
-        });
-        return null;
+    // ==========================================
+    // 4. LINE LIFF & NAVY-GOLD FLEX MESSAGE SHARE
+    // ==========================================
+    let liffInitPromise = null;
+    function ensureLiffInit() {
+      if (!liffInitPromise) {
+        liffInitPromise = liff.init({ liffId: LIFF_ID });
       }
+      return liffInitPromise;
+    }
+
+    function buildNavyGoldFlexMessage(menu, sender) {
+      const emoji = ICON_EMOJIS[menu.icon] || '🩺';
+      const unitLabel = state.systemSubtitle || 'หน่วยไตเทียม สถาบันบำราศนราดูร';
+      const senderName = (sender && sender.displayName) ? sender.displayName : 'พยาบาลอ้อม';
+      const senderPic = (sender && sender.pictureUrl && /^https:\/\//i.test(sender.pictureUrl))
+        ? sender.pictureUrl
+        : DEFAULT_AVATAR;
+
+      // แจกเฉพาะลิงก์ของระบบที่กดแชร์เท่านั้น
+      const targetUrl = String(menu.url || '').trim();
 
       return {
-        id: Date.now().toString(),
-        appointmentDate: $('#appointmentDate').val(),
-        patientName: patientName,
-        firstDoseDate: firstDoseDate,
-        vaccineName: $('#vaccineName').val(),
-        vaccineDose: $('#vaccineDose').val(),
-        administration: $('#administration').val(),
-        administeredBy: administeredBy,
-        nextDose1Month: $('#nextDose1Month').val() || calculateNextDoseDate(firstDoseDate, 1),
-        nextDose2Months: $('#nextDose2Months').val() || calculateNextDoseDate(firstDoseDate, 2),
-        nextDose6Months: $('#nextDose6Months').val() || calculateNextDoseDate(firstDoseDate, 6),
-        resultHCV: document.querySelector('input[name="resultHCV"]:checked')?.value || "ไม่ได้ระบุ",
-        HBsAg: document.querySelector('input[name="HBsAg"]:checked')?.value || "Negative",
-        AntiHBs: document.querySelector('input[name="AntiHBs"]:checked')?.value || "Negative",
-        AntiHBc: document.querySelector('input[name="AntiHBc"]:checked')?.value || "Negative"
-      };
-    }
-
-    // สร้างโครงสร้าง HTML ของใบนัดขนาด A4 แนวตั้ง ฟอนต์ TH Sarabun 16pt พอดีหน้า
-    function buildAppointmentHtml(data) {
-      return `
-        <div class="pdf-a4-portrait" id="printableAppointmentSheet">
-          <div class="doc-org">หน่วยไตเทียม กลุ่มการพยาบาล สถาบันบำราศนราดูร</div>
-          <div class="doc-title">ใบนัดหมายฉีดวัคซีนป้องกันไวรัสตับอักเสบบี (Hepatitis B Vaccine)</div>
-
-          <div class="info-row">
-            <div><strong>ชื่อ-นามสกุลผู้ป่วย:</strong> ${data.patientName}</div>
-            <div><strong>วันที่ออกใบนัด:</strong> ${data.appointmentDate}</div>
-          </div>
-
-          <div class="lab-box">
-            <strong>ผลคัดกรองก่อนรับวัคซีน:</strong>&nbsp;&nbsp;
-            Anti-HCV: <strong>${data.resultHCV}</strong> &nbsp;|&nbsp;
-            HBsAg: <strong>${data.HBsAg}</strong> &nbsp;|&nbsp;
-            Anti-HBs: <strong>${data.AntiHBs}</strong> &nbsp;|&nbsp;
-            Anti-HBc: <strong>${data.AntiHBc}</strong>
-          </div>
-
-          <div style="font-weight: 700; margin-bottom: 4px;">ตารางกำหนดการฉีดวัคซีนป้องกันไวรัสตับอักเสบบี (สูตร 0, 1, 2 และ 6 เดือน)</div>
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 19%;">เข็มที่ / ระยะเวลา</th>
-                <th style="width: 21%;">วันที่นัดฉีด</th>
-                <th style="width: 22%;">ชื่อวัคซีน / ขนาด</th>
-                <th style="width: 15%;">วิธีฉีด</th>
-                <th style="width: 23%;">ผู้ฉีด / หน่วยบริการ</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>เข็มที่ 1 (Day 0)</td>
-                <td style="font-weight: 700;">${formatThaiDate(data.firstDoseDate)}</td>
-                <td>${data.vaccineName}<br>(${data.vaccineDose} mcg)</td>
-                <td>${data.administration}</td>
-                <td>${data.administeredBy}</td>
-              </tr>
-              <tr>
-                <td>เข็มที่ 2 (1 เดือน)</td>
-                <td style="font-weight: 700; color: #00695c;">${formatThaiDate(data.nextDose1Month)}</td>
-                <td>${data.vaccineName}<br>(${data.vaccineDose} mcg)</td>
-                <td>${data.administration}</td>
-                <td>ลงชื่อ..................................<br><span style="font-size: 13pt; color: #475569;">(วันที่ ......../......../........)</span></td>
-              </tr>
-              <tr>
-                <td>เข็มที่ 3 (2 เดือน)</td>
-                <td style="font-weight: 700; color: #00695c;">${formatThaiDate(data.nextDose2Months)}</td>
-                <td>${data.vaccineName}<br>(${data.vaccineDose} mcg)</td>
-                <td>${data.administration}</td>
-                <td>ลงชื่อ..................................<br><span style="font-size: 13pt; color: #475569;">(วันที่ ......../......../........)</span></td>
-              </tr>
-              <tr>
-                <td>เข็มที่ 4 (6 เดือน)</td>
-                <td style="font-weight: 700; color: #00695c;">${formatThaiDate(data.nextDose6Months)}</td>
-                <td>${data.vaccineName}<br>(${data.vaccineDose} mcg)</td>
-                <td>${data.administration}</td>
-                <td>ลงชื่อ..................................<br><span style="font-size: 13pt; color: #475569;">(วันที่ ......../......../........)</span></td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="note-section">
-            <strong>คำแนะนำสำหรับผู้ป่วยและหน่วยบริการ:</strong><br>
-            1. กรุณานำใบนัดฉบับนี้แสดงต่อเจ้าหน้าที่ทุกครั้งเมื่อเข้ารับการฉีดวัคซีนเข็มถัดไป (สามารถเข้ารับบริการฉีดต่อเนื่องได้ที่สถานพยาบาลใกล้บ้านตามวันที่กำหนด)<br>
-            2. ควรตรวจติดตามระดับภูมิคุ้มกัน (Anti-HBs) หลังฉีดวัคซีนครบ 4 เข็มแล้วประมาณ 1–2 เดือน (ระดับภูมิคุ้มกันที่ป้องกันโรคได้คือ &ge; 10 mIU/ml)
-          </div>
-
-          <div class="sign-section">
-            <div class="sign-box">
-              ลงชื่อ .................................................... พยาบาลผู้ออกใบนัด<br>
-              ( ${data.administeredBy} )<br>
-              หน่วยไตเทียม สถาบันบำราศนราดูร
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // สร้างไฟล์ File Object (.pdf) ขนาด A4 แนวตั้ง พอดี 1 หน้ากระดาษ
-    async function createPdfFileObject(data) {
-      const target = document.getElementById('hiddenPdfRenderTarget');
-      target.innerHTML = buildAppointmentHtml(data);
-      const element = target.querySelector('#printableAppointmentSheet');
-      const fileName = `ใบนัดวัคซีนHBV_${data.patientName}.pdf`;
-
-      const opt = {
-        margin: [12, 12, 12, 12], // ขอบกระดาษ 12 mm รอบด้าน
-        filename: fileName,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          windowWidth: 720
-        },
-        jsPDF: {
-          unit: 'mm',
-          format: 'a4',
-          orientation: 'portrait' // ตั้งหน้ากระดาษแนวตั้ง
+        type: 'flex',
+        altText: `${emoji} ${menu.title} — แชร์โดย ${senderName}`,
+        contents: {
+          type: 'bubble',
+          size: 'mega',
+          body: {
+            type: 'box',
+            layout: 'vertical',
+            backgroundColor: '#0F1B4C',
+            paddingAll: '14px',
+            contents: [
+              {
+                type: 'box',
+                layout: 'vertical',
+                borderWidth: '2px',
+                borderColor: '#D4AF37',
+                cornerRadius: '16px',
+                paddingAll: '4px',
+                contents: [
+                  {
+                    type: 'box',
+                    layout: 'vertical',
+                    borderWidth: '1px',
+                    borderColor: '#9C7A2E',
+                    cornerRadius: '12px',
+                    paddingAll: '18px',
+                    spacing: 'md',
+                    contents: [
+                      {
+                        type: 'box',
+                        layout: 'vertical',
+                        alignItems: 'center',
+                        contents: [
+                          {
+                            type: 'text',
+                            text: emoji,
+                            size: '3xl',
+                            align: 'center'
+                          },
+                          {
+                            type: 'text',
+                            text: 'HEMODIALYSIS SYSTEM',
+                            color: '#EBD28C',
+                            weight: 'bold',
+                            size: 'xxs',
+                            align: 'center',
+                            margin: 'sm'
+                          },
+                          {
+                            type: 'text',
+                            text: unitLabel,
+                            color: '#F3EBD6',
+                            size: 'xxs',
+                            align: 'center',
+                            margin: 'xs',
+                            wrap: true
+                          }
+                        ]
+                      },
+                      {
+                        type: 'separator',
+                        color: '#9C7A2E',
+                        margin: 'md'
+                      },
+                      {
+                        type: 'box',
+                        layout: 'vertical',
+                        spacing: 'xs',
+                        margin: 'md',
+                        contents: [
+                          {
+                            type: 'text',
+                            text: menu.title || 'ระบบงานหน่วยไตเทียม',
+                            color: '#FAF5E8',
+                            weight: 'bold',
+                            size: 'lg',
+                            align: 'center',
+                            wrap: true
+                          },
+                          {
+                            type: 'text',
+                            text: menu.subtitle || 'ระบบสารสนเทศทางการพยาบาล',
+                            color: '#EBD28C',
+                            size: 'xs',
+                            align: 'center',
+                            wrap: true,
+                            margin: 'xs'
+                          }
+                        ]
+                      },
+                      {
+                        type: 'separator',
+                        color: '#2A3A75',
+                        margin: 'md'
+                      },
+                      {
+                        type: 'box',
+                        layout: 'horizontal',
+                        alignItems: 'center',
+                        spacing: 'md',
+                        margin: 'md',
+                        backgroundColor: '#16245E',
+                        cornerRadius: '12px',
+                        paddingAll: '10px',
+                        contents: [
+                          {
+                            type: 'box',
+                            layout: 'vertical',
+                            width: '44px',
+                            height: '44px',
+                            cornerRadius: '22px',
+                            borderWidth: '2px',
+                            borderColor: '#D4AF37',
+                            contents: [
+                              {
+                                type: 'image',
+                                url: senderPic,
+                                size: 'full',
+                                aspectMode: 'cover',
+                                aspectRatio: '1:1'
+                              }
+                            ]
+                          },
+                          {
+                            type: 'box',
+                            layout: 'vertical',
+                            flex: 1,
+                            contents: [
+                              {
+                                type: 'text',
+                                text: 'ส่งต่อโดย',
+                                color: '#EBD28C',
+                                size: 'xxs'
+                              },
+                              {
+                                type: 'text',
+                                text: senderName,
+                                color: '#FAF5E8',
+                                weight: 'bold',
+                                size: 'sm',
+                                wrap: true
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        type: 'button',
+                        style: 'primary',
+                        color: '#D4AF37',
+                        height: 'sm',
+                        margin: 'lg',
+                        action: {
+                          type: 'uri',
+                          label: '🚀 เปิดใช้งานระบบ',
+                          uri: targetUrl
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       };
-
-      const pdfBlob = await html2pdf().set(opt).from(element).outputPdf('blob');
-      return new File([pdfBlob], fileName, { type: 'application/pdf' });
     }
 
-    // สั่งดาวน์โหลดไฟล์ PDF ลงเครื่อง
-    async function triggerDownloadPdf(data) {
-      Swal.fire({ title: 'กำลังสร้างไฟล์ PDF ขนาด A4...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      try {
-        const file = await createPdfFileObject(data);
-        const url = URL.createObjectURL(file);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-
+    async function shareMenuViaLine(menu) {
+      if (!menu || !menu.url || !/^https?:\/\//i.test(menu.url)) {
         Swal.fire({
-          icon: 'success',
-          title: 'ดาวน์โหลดไฟล์ PDF สำเร็จ!',
-          text: 'ตรวจสอบไฟล์ได้ที่โฟลเดอร์ "ดาวน์โหลด" (Downloads) ในเครื่องของคุณ',
-          timer: 2500,
-          showConfirmButton: false
+          icon: 'warning',
+          title: 'ยังไม่มีลิงก์ที่ถูกต้อง',
+          text: 'กรุณาใส่ลิงก์เว็บไซต์ (https://...) ของเมนูนี้ในหน้าตั้งค่าก่อนแชร์',
+          background: '#0f172a',
+          color: '#fff',
+          confirmButtonColor: '#06b6d4'
         });
-      } catch (err) {
-        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถสร้างไฟล์ PDF ได้: ' + err.message, 'error');
-      }
-    }
-
-    // สั่งแชร์ไฟล์ PDF ส่งต่อให้คนอื่น
-    async function triggerSharePdf(data, cachedFile = null) {
-      try {
-        let file = cachedFile;
-        if (!file) {
-          Swal.fire({ title: 'กำลังเตรียมไฟล์ PDF สำหรับแชร์...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-          file = await createPdfFileObject(data);
-          Swal.close();
-        }
-
-        const shareText = `ใบนัดฉีดวัคซีนไวรัสตับอักเสบบี (หน่วยไตเทียม สถาบันบำราศนราดูร)\nผู้ป่วย: ${data.patientName}\nวัคซีน: ${data.vaccineName} ${data.vaccineDose} mcg\n- เข็มที่ 1: ${formatThaiDate(data.firstDoseDate)}\n- เข็มที่ 2: ${formatThaiDate(data.nextDose1Month)}\n- เข็มที่ 3: ${formatThaiDate(data.nextDose2Months)}\n- เข็มที่ 4: ${formatThaiDate(data.nextDose6Months)}`;
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: file.name,
-            text: shareText,
-            files: [file]
-          });
-        } else {
-          const url = URL.createObjectURL(file);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = file.name;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-
-          Swal.fire({
-            icon: 'info',
-            title: 'บันทึกไฟล์ PDF ลงเครื่องแล้ว',
-            html: 'เบราว์เซอร์นี้จำกัดการส่งไฟล์ตรง ระบบได้<strong>ดาวน์โหลดไฟล์ PDF ลงเครื่อง</strong>ให้แล้ว สามารถกดส่งไฟล์จากเครื่องเข้าแชท LINE ได้ทันที หรือคัดลอกข้อความด้านล่างนี้ส่งแทนได้ครับ',
-            input: 'textarea',
-            inputValue: shareText,
-            confirmButtonText: 'คัดลอกข้อความ'
-          }).then((res) => {
-            if (res.isConfirmed) {
-              navigator.clipboard.writeText(shareText);
-            }
-          });
-        }
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          Swal.fire('แจ้งเตือน', 'ไม่สามารถเปิดหน้าต่างแชร์ได้ กรุณากดปุ่ม "โหลดไฟล์ PDF" แล้วส่งไฟล์ต่อจากในเครื่องครับ', 'info');
-        }
-      }
-    }
-
-    function formatThaiDate(isoDate) {
-      if (!isoDate) return "-";
-      const [y, m, d] = isoDate.split('-');
-      const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${parseInt(y) + 543}`;
-    }
-
-    function saveToLocalStorage(data) {
-      let list = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || "[]");
-      list = list.filter(item => !(item.patientName === data.patientName && item.firstDoseDate === data.firstDoseDate));
-      list.unshift(data);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
-      renderLocalHistory();
-    }
-
-    function renderLocalHistory() {
-      const list = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || "[]");
-      $('#localCountBadge').text(list.length);
-      const container = $('#localHistoryList');
-
-      if (list.length === 0) {
-        container.html(`
-          <div class="text-center py-4 text-muted">
-            <i class="bi bi-folder2-open fs-1 d-block mb-2 opacity-50"></i>
-            ยังไม่มีประวัติใบนัดที่บันทึกในเครื่องนี้
-          </div>`);
         return;
       }
 
-      container.html(list.map((item, idx) => `
-        <div class="history-item">
-          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-            <div>
-              <h6 class="fw-bold text-primary mb-1"><i class="bi bi-person-circle me-1"></i> ${item.patientName}</h6>
-              <div class="small text-muted">
-                <span class="badge bg-success-subtle text-success border border-success-subtle me-1">${item.vaccineName} ${item.vaccineDose} mcg</span>
-                เข็มที่ 1: <strong>${formatThaiDate(item.firstDoseDate)}</strong>
-              </div>
-              <div class="small text-secondary mt-1">
-                นัดถัดไป: <strong>${formatThaiDate(item.nextDose1Month)}</strong> | <strong>${formatThaiDate(item.nextDose2Months)}</strong> | <strong>${formatThaiDate(item.nextDose6Months)}</strong>
-              </div>
-            </div>
-            <div class="d-flex gap-2">
-              <button class="btn btn-sm btn-outline-primary rounded-pill" onclick="openHistoryAction(${idx}, 'preview')">
-                <i class="bi bi-eye"></i> ดูใบนัด
-              </button>
-              <button class="btn btn-sm btn-navy rounded-pill" onclick="openHistoryAction(${idx}, 'download')">
-                <i class="bi bi-download"></i> โหลด PDF
-              </button>
-              <button class="btn btn-sm btn-success rounded-pill" onclick="openHistoryAction(${idx}, 'share')">
-                <i class="bi bi-share"></i> ส่งต่อ
-              </button>
-              <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="deleteHistoryItem(${idx})" title="ลบรายการนี้">
-                <i class="bi bi-trash"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      `).join(''));
-    }
+      playTickSound(1.4);
 
-    function deleteHistoryItem(index) {
-      let list = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || "[]");
-      list.splice(index, 1);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
-      renderLocalHistory();
-    }
+      try {
+        Swal.fire({
+          title: 'กำลังเตรียมการ์ดแชร์ LINE...',
+          allowOutsideClick: false,
+          background: '#0f172a',
+          color: '#fff',
+          didOpen: () => Swal.showLoading()
+        });
 
-    async function openHistoryAction(index, mode) {
-      const list = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || "[]");
-      const item = list[index];
-      if (!item) return;
+        await ensureLiffInit();
 
-      activeAppointmentData = item;
+        if (!liff.isLoggedIn()) {
+          Swal.close();
+          sessionStorage.setItem('pendingShareMenu', JSON.stringify(menu));
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
 
-      if (mode === 'preview') {
-        $('#previewModalBody').html(buildAppointmentHtml(item));
-        preGeneratedPdfFile = await createPdfFileObject(item);
-        new bootstrap.Modal(document.getElementById('pdfPreviewModal')).show();
-      } else if (mode === 'download') {
-        await triggerDownloadPdf(item);
-      } else if (mode === 'share') {
-        await triggerSharePdf(item);
+        try {
+          const prof = await liff.getProfile();
+          if (prof) {
+            lineSenderProfile.displayName = prof.displayName || lineSenderProfile.displayName;
+            lineSenderProfile.pictureUrl = prof.pictureUrl || lineSenderProfile.pictureUrl;
+          }
+        } catch (e) {}
+
+        const flexMsg = buildNavyGoldFlexMessage(menu, lineSenderProfile);
+        Swal.close();
+
+        if (liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker')) {
+          const res = await liff.shareTargetPicker([flexMsg], { isMultiple: true });
+          if (res) {
+            playSelectSound();
+            Swal.fire({
+              icon: 'success',
+              title: 'ส่งการ์ดเข้า LINE สำเร็จ!',
+              text: `แชร์ "${menu.title}" เรียบร้อยแล้ว`,
+              timer: 1600,
+              showConfirmButton: false,
+              background: '#0f172a',
+              color: '#fff'
+            });
+          }
+        } else {
+          const shareUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(menu.url)}&text=${encodeURIComponent(menu.title)}`;
+          window.open(shareUrl, '_blank');
+        }
+      } catch (err) {
+        Swal.close();
+        Swal.fire({
+          icon: 'error',
+          title: 'ไม่สามารถเปิดหน้าแชร์ได้',
+          html: `<p class="text-xs text-slate-300 mb-3">${escapeHtml(err.message || 'กรุณาตรวจสอบการเปิดสิทธิ์ Share Target Picker ใน LINE Developers Console')}</p>
+                 <button onclick="copyMenuLink('${escapeHtml(menu.url)}')" class="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">📋 คัดลอกลิงก์ระบบแทน</button>`,
+          showConfirmButton: false,
+          background: '#0f172a',
+          color: '#fff'
+        });
       }
     }
+
+    function shareCurrentFrameMenu() {
+      if (currentOpenedMenu) {
+        shareMenuViaLine(currentOpenedMenu);
+      }
+    }
+
+    function copyMenuLink(url) {
+      navigator.clipboard.writeText(url);
+      Swal.fire({
+        icon: 'success',
+        title: 'คัดลอกลิงก์แล้ว',
+        timer: 1200,
+        showConfirmButton: false,
+        background: '#0f172a',
+        color: '#fff'
+      });
+    }
+
+    // ==========================================
+    // 5. WEB AUDIO API (IRON MAN HUD SFX)
+    // ==========================================
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playHudPowerSound(opening = true) {
+      if (!state.sfxEnabled) return;
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        if (opening) {
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.24);
+        } else {
+          osc.frequency.setValueAtTime(720, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.22);
+        }
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } catch (e) {}
+    }
+
+    function playTickSound(speed = 1) {
+      if (!state.sfxEnabled) return;
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = Math.min(1200, 520 + Math.abs(speed) * 280);
+        osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.045);
+
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    function playSelectSound() {
+      if (!state.sfxEnabled) return;
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 1046.5].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.15, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 6. 3D GRABBABLE ORBIT ENGINE + DOUBLE CLICK
+    // ==========================================
+    const orbitRing = document.getElementById('orbit-ring');
+    const orbitStage = document.getElementById('orbit-stage');
+    let cardElements = [];
+    let currentAngle = 0;
+    let targetAngle = 0;
+    let velocity = 0;
+    let isDragging = false;
+    let startX = 0;
+    let lastX = 0;
+    let dragDistance = 0;
+    let lastActiveIndex = -1;
+
+    function buildMenuCards() {
+      orbitRing.innerHTML = '';
+      cardElements = [];
+
+      state.menus.forEach((menu, idx) => {
+        const card = document.createElement('div');
+        card.className = 'menu-card';
+        const color = menu.color || '#00e5ff';
+        const rgb = hexToRgb(color);
+        card.style.setProperty('--card-color', color);
+        card.style.setProperty('--card-rgb', rgb);
+
+        card.innerHTML = `
+          <button type="button" class="card-share-btn" title="แชร์ลิงก์ระบบนี้เข้า LINE">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+            </svg>
+          </button>
+          <div class="icon-ring" style="color: ${color};">
+            ${ICONS[menu.icon] || ICONS.kidney}
+          </div>
+          <div class="card-title">${escapeHtml(menu.title)}</div>
+          <div class="card-sub">${escapeHtml(menu.subtitle || '')}</div>
+        `;
+
+        const shareBtn = card.querySelector('.card-share-btn');
+        shareBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        shareBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          shareMenuViaLine(menu);
+        });
+
+        // คลิก 1 ครั้งหมุนมาตรงกลาง / คลิกซ้ำหรือดับเบิลคลิกเปิด URL ทันที
+        card.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (dragDistance > 10) return;
+          if (idx === lastActiveIndex) {
+            openMenuUrl(menu);
+          } else {
+            snapToIndex(idx);
+          }
+        });
+
+        card.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          snapToIndex(idx);
+          openMenuUrl(menu);
+        });
+
+        orbitRing.appendChild(card);
+        cardElements.push(card);
+      });
+
+      lastActiveIndex = -1;
+      updateOrbitLayout(true);
+    }
+
+    function snapToIndex(index) {
+      const count = state.menus.length;
+      if (count === 0) return;
+      const step = (Math.PI * 2) / count;
+      const desired = -index * step;
+      let diff = desired - currentAngle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      targetAngle = currentAngle + diff;
+      velocity = 0;
+    }
+
+    function updateOrbitLayout(force = false) {
+      const count = cardElements.length;
+      if (count === 0) return;
+
+      const isMobile = window.innerWidth < 640;
+      const radiusX = isMobile ? Math.min(window.innerWidth * 0.42, 210) : Math.min(window.innerWidth * 0.34, 430);
+      const radiusZ = isMobile ? 210 : 340;
+      const step = (Math.PI * 2) / count;
+
+      let closestIdx = 0;
+      let maxZ = -99999;
+
+      cardElements.forEach((card, i) => {
+        const theta = currentAngle + i * step;
+        const x = Math.sin(theta) * radiusX;
+        const z = Math.cos(theta) * radiusZ;
+        const y = -Math.cos(theta) * 14;
+
+        const depthNorm = (z + radiusZ) / (2 * radiusZ);
+        const scale = 0.56 + depthNorm * 0.54;
+        const rotateY = Math.sin(theta) * 28;
+
+        if (z > maxZ) {
+          maxZ = z;
+          closestIdx = i;
+        }
+
+        card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotateY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        card.style.zIndex = Math.round(depthNorm * 40);
+
+        if (i === closestIdx && depthNorm > 0.88) {
+          card.classList.add('is-front');
+          card.style.opacity = '1';
+        } else {
+          card.classList.remove('is-front');
+          card.style.opacity = (0.28 + depthNorm * 0.55).toFixed(2);
+        }
+      });
+
+      if (closestIdx !== lastActiveIndex) {
+        if (lastActiveIndex !== -1 && !force && isHudRevealed) {
+          playTickSound(velocity * 20);
+        }
+        lastActiveIndex = closestIdx;
+        const activeMenu = state.menus[closestIdx];
+        if (activeMenu) {
+          const glow = activeMenu.color || '#00e5ff';
+          document.documentElement.style.setProperty('--active-glow', glow);
+          document.documentElement.style.setProperty('--active-glow-rgb', hexToRgb(glow));
+          if (window.updateThreeRingColor) {
+            window.updateThreeRingColor(glow);
+          }
+        }
+      }
+    }
+
+    orbitStage.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      lastX = e.clientX;
+      dragDistance = 0;
+      velocity = 0;
+      initAudio();
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      dragDistance += Math.abs(dx);
+      const sensitivity = window.innerWidth < 640 ? 0.0065 : 0.0042;
+      velocity = dx * sensitivity;
+      currentAngle += velocity;
+      targetAngle = currentAngle;
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      targetAngle = currentAngle + velocity * 14;
+      snapNearest();
+    });
+
+    orbitStage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      initAudio();
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      targetAngle -= delta * 0.0022;
+      clearTimeout(window._wheelSnapTimer);
+      window._wheelSnapTimer = setTimeout(snapNearest, 140);
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('settings-modal').classList.contains('hidden')) return;
+      if (!document.getElementById('browser-modal').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeBrowser();
+        return;
+      }
+      const count = state.menus.length;
+      if (!count) return;
+      const step = (Math.PI * 2) / count;
+      if (e.key === 'ArrowRight') {
+        setHudVisibility(true);
+        targetAngle -= step;
+        snapNearest();
+      } else if (e.key === 'ArrowLeft') {
+        setHudVisibility(true);
+        targetAngle += step;
+        snapNearest();
+      } else if (e.key === 'Enter' && lastActiveIndex >= 0 && isHudRevealed) {
+        openMenuUrl(state.menus[lastActiveIndex]);
+      }
+    });
+
+    function snapNearest() {
+      const count = state.menus.length;
+      if (!count) return;
+      const step = (Math.PI * 2) / count;
+      const nearestIndex = Math.round(-targetAngle / step);
+      targetAngle = -nearestIndex * step;
+    }
+
+    function animateLoop() {
+      if (!isDragging) {
+        currentAngle += (targetAngle - currentAngle) * 0.11;
+      }
+      updateOrbitLayout();
+      if (window.renderThreeScene) {
+        window.renderThreeScene(currentAngle);
+      }
+      requestAnimationFrame(animateLoop);
+    }
+
+    // ==========================================
+    // 7. THREE.JS HOLOGRAPHIC PEDESTAL & PARTICLES
+    // ==========================================
+    (function initThree() {
+      const canvas = document.getElementById('three-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 2.2, 8.5);
+      camera.lookAt(0, -0.3, 0);
+
+      const ringGeo = new THREE.RingGeometry(2.7, 2.82, 64);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x00e5ff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.45
+      });
+      const baseRing = new THREE.Mesh(ringGeo, ringMat);
+      baseRing.rotation.x = -Math.PI / 2;
+      baseRing.position.y = -2.1;
+      scene.add(baseRing);
+
+      const outerGeo = new THREE.RingGeometry(3.15, 3.18, 64);
+      const outerMat = new THREE.MeshBasicMaterial({
+        color: 0x00e5ff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.22
+      });
+      const outerRing = new THREE.Mesh(outerGeo, outerMat);
+      outerRing.rotation.x = -Math.PI / 2;
+      outerRing.position.y = -2.12;
+      scene.add(outerRing);
+
+      const pCount = 90;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 14;
+        pPos[i * 3 + 1] = (Math.random() - 0.5) * 8;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0x00e5ff,
+        size: 0.055,
+        transparent: true,
+        opacity: 0.55
+      });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      window.updateThreeRingColor = (hex) => {
+        ringMat.color.set(hex);
+        outerMat.color.set(hex);
+        pMat.color.set(hex);
+      };
+
+      window.renderThreeScene = (orbitAngle) => {
+        baseRing.rotation.z = orbitAngle;
+        outerRing.rotation.z = -orbitAngle * 0.5;
+        particles.rotation.y += 0.0008;
+        renderer.render(scene, camera);
+      };
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
+
+    // ==========================================
+    // 8. IN-APP HUD FRAME & URL LAUNCHER
+    // ==========================================
+    function openMenuUrl(menu) {
+      if (!menu || !menu.url) {
+        Swal.fire({
+          icon: 'info',
+          title: 'ยังไม่ได้ตั้งค่าลิงก์',
+          text: 'กรุณาเพิ่ม URL ของโปรแกรมนี้ในเมนูตั้งค่า',
+          background: '#0f172a',
+          color: '#fff',
+          confirmButtonColor: '#06b6d4'
+        });
+        return;
+      }
+
+      playSelectSound();
+      currentOpenedMenu = menu;
+      const url = menu.url.trim();
+
+      const modal = document.getElementById('browser-modal');
+      const iframe = document.getElementById('app-iframe');
+      const loader = document.getElementById('iframe-loader');
+      const blockedCard = document.getElementById('iframe-blocked-card');
+
+      document.getElementById('frame-title').textContent = menu.title;
+      document.getElementById('frame-url-text').textContent = '🤲 แบมือหงายค้าง 1 วินาที เพื่อกลับหน้า HOME';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const isStrictNoFrame = /sites\.google\.com|canva\.site/i.test(url);
+
+      if (isStrictNoFrame) {
+        loader.style.display = 'none';
+        iframe.style.display = 'none';
+        iframe.src = 'about:blank';
+
+        document.getElementById('blocked-icon-box').innerHTML = ICONS[menu.icon] || ICONS.kidney;
+        document.getElementById('blocked-title').textContent = menu.title;
+        document.getElementById('blocked-sub').textContent = menu.subtitle || '';
+        blockedCard.classList.remove('hidden');
+        blockedCard.classList.add('flex');
+      } else {
+        blockedCard.classList.add('hidden');
+        blockedCard.classList.remove('flex');
+        iframe.style.display = 'block';
+        loader.style.display = 'flex';
+        iframe.src = url;
+      }
+    }
+
+    function onIframeLoaded() {
+      document.getElementById('iframe-loader').style.display = 'none';
+    }
+
+    function openCurrentFullWindow() {
+      if (!currentOpenedMenu || !currentOpenedMenu.url) return;
+      const url = currentOpenedMenu.url.trim();
+      const isHeavy3D = /RO3dbidi/i.test(url);
+
+      if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) {
+        liff.openWindow({
+          url: url,
+          external: isHeavy3D
+        });
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function closeBrowser() {
+      playTickSound(1.2);
+      currentOpenedMenu = null;
+      const modal = document.getElementById('browser-modal');
+      const iframe = document.getElementById('app-iframe');
+      const blockedCard = document.getElementById('iframe-blocked-card');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      blockedCard.classList.add('hidden');
+      blockedCard.classList.remove('flex');
+      iframe.src = 'about:blank';
+    }
+
+    // ==========================================
+    // 9. IRON MAN 2-HANDED WEB AR ENGINE (MEDIAPIPE HANDS)
+    //    - เปิดกล้องอัตโนมัติ ซ่อนเมนูก่อนจนกว่าจะแบมือ 1 ข้าง
+    //    - มือหนึ่งแบค้างไว้ + อีกมือปัดซ้ายขวา -> เลื่อนเมนู
+    //    - หุบมือ / เก็บมือ -> พับเก็บเมนู
+    //    - ทำท่า OK (👌) -> เลือกเปิด URL ของเมนูตรงกลาง
+    //    - ทำท่าแบมือขอเงิน (🤲) -> กลับหน้า HOME
+    // ==========================================
+    let arCameraInstance = null;
+    let lastSwiperX = null;
+    let swipeCooldown = 0;
+    let okHoldStart = 0;
+    let homePalmHoldStart = 0;
+    let closePalmGraceTimer = null;
+
+    function isHandOpenPalm(lm) {
+      // ตรวจว่านิ้วทั้ง 4 (ชี้ กลาง นาง ก้อย) เหยียดกางออกเหนือข้อต่อ PIP
+      const indexOpen = lm[8].y < lm[6].y;
+      const middleOpen = lm[12].y < lm[10].y;
+      const ringOpen = lm[16].y < lm[14].y;
+      const pinkyOpen = lm[20].y < lm[18].y;
+      return indexOpen && middleOpen && ringOpen && pinkyOpen;
+    }
+
+    function isHandOkGesture(lm) {
+      // ท่า OK: ปลายนิ้วโป้ง (4) แตะใกล้ปลายนิ้วชี้ (8) และนิ้วกลาง นาง ก้อย เหยียดขึ้น
+      const dx = lm[4].x - lm[8].x;
+      const dy = lm[4].y - lm[8].y;
+      const pinchDist = Math.hypot(dx, dy);
+      const middleUp = lm[12].y < lm[10].y;
+      const ringUp = lm[16].y < lm[14].y;
+      const pinkyUp = lm[20].y < lm[18].y;
+      return pinchDist < 0.055 && middleUp && ringUp && pinkyUp;
+    }
+
+    function drawSciFiHandOverlay(ctx, canvas, multiLandmarks, multiHandedness) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!multiLandmarks || multiLandmarks.length === 0) return;
+
+      const glowColor = getComputedStyle(document.documentElement).getPropertyValue('--active-glow').trim() || '#00e5ff';
+
+      const connections = [
+        [0,1],[1,2],[2,3],[3,4],
+        [0,5],[5,6],[6,7],[7,8],
+        [5,9],[9,10],[10,11],[11,12],
+        [9,13],[13,14],[14,15],[15,16],
+        [13,17],[17,18],[18,19],[19,20],[0,17]
+      ];
+
+      multiLandmarks.forEach((lm) => {
+        // วาดเส้นโครงกระดูกโฮโลแกรม (กลับด้าน X ให้ตรงกับวิดีโอ Mirror)
+        ctx.strokeStyle = glowColor;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = 10;
+
+        connections.forEach(([a, b]) => {
+          const x1 = (1 - lm[a].x) * canvas.width;
+          const y1 = lm[a].y * canvas.height;
+          const x2 = (1 - lm[b].x) * canvas.width;
+          const y2 = lm[b].y * canvas.height;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        });
+
+        // วาดจุดข้อต่อเรืองแสง
+        lm.forEach((pt, idx) => {
+          const x = (1 - pt.x) * canvas.width;
+          const y = pt.y * canvas.height;
+          ctx.fillStyle = idx === 8 || idx === 4 ? '#ffffff' : glowColor;
+          ctx.beginPath();
+          ctx.arc(x, y, idx === 0 ? 5 : 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // ถ้าแบมือ วาดวงแหวนพลังงาน Repulsor กลางฝ่ามือ (จุด 9)
+        if (isHandOpenPalm(lm)) {
+          const cx = (1 - lm[9].x) * canvas.width;
+          const cy = lm[9].y * canvas.height;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = glowColor;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+    }
+
+    async function startArCameraEngine() {
+      const video = document.getElementById('ar-video');
+      const canvas = document.getElementById('ar-hand-canvas');
+      const ctx = canvas.getContext('2d');
+      const radarText = document.getElementById('ar-radar-text');
+      const radarDot = document.getElementById('ar-radar-dot');
+
+      function resizeHandCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resizeHandCanvas();
+      window.addEventListener('resize', resizeHandCanvas);
+
+      if (!state.arCameraEnabled) {
+        video.style.display = 'none';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        radarText.textContent = 'โหมดไม่ใช้กล้อง (ดับเบิลคลิกชื่อระบบเพื่อตั้งค่า)';
+        setHudVisibility(true);
+        return;
+      }
+
+      video.style.display = 'block';
+      radarText.textContent = 'กำลังเปิดระบบกล้อง AR...';
+
+      try {
+        const hands = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+          maxNumHands: 2, // รองรับ 2 มือพร้อมกัน: มือหนึ่งแบค้าง อีกมือปัดซ้ายขวา
+          modelComplexity: 1,
+          minDetectionConfidence: 0.65,
+          minTrackingConfidence: 0.6
+        });
+
+        hands.onResults((results) => {
+          const landmarksList = results.multiHandLandmarks || [];
+          drawSciFiHandOverlay(ctx, canvas, landmarksList, results.multiHandedness);
+
+          const now = Date.now();
+          const isBrowserOpen = !document.getElementById('browser-modal').classList.contains('hidden');
+
+          // ---------------------------------------------
+          // กรณีที่ 1: กำลังเปิดหน้าต่างเว็บไซต์อยู่ -> รอรับท่า "แบมือขอเงิน (🤲)" เพื่อกลับหน้า HOME
+          // ---------------------------------------------
+          if (isBrowserOpen) {
+            const anyOpenPalm = landmarksList.some(lm => isHandOpenPalm(lm));
+            if (anyOpenPalm) {
+              if (!homePalmHoldStart) homePalmHoldStart = now;
+              const heldMs = now - homePalmHoldStart;
+              radarText.textContent = `🤲 กำลังกลับหน้า HOME... (${Math.min(100, Math.round(heldMs / 9))}%)`;
+              if (heldMs > 900) {
+                homePalmHoldStart = 0;
+                closeBrowser();
+                radarText.textContent = '🏠 กลับมาหน้าหลัก AR แล้ว';
+              }
+            } else {
+              homePalmHoldStart = 0;
+              radarText.textContent = '🤲 แบมือหงายค้าง 1 วินาที เพื่อกลับหน้า HOME';
+            }
+            return;
+          }
+
+          // ---------------------------------------------
+          // กรณีที่ 2: อยู่หน้าหลัก AR
+          // ---------------------------------------------
+          if (landmarksList.length === 0) {
+            lastSwiperX = null;
+            okHoldStart = 0;
+            // หากไม่พบมือเลย หน่วงเวลา 0.6 วิ แล้วค่อยพับเก็บเมนูอัตโนมัติ
+            if (isHudRevealed && !forcePinMenu && !closePalmGraceTimer) {
+              closePalmGraceTimer = setTimeout(() => {
+                setHudVisibility(false);
+                radarText.textContent = '✋ แบมือ 1 ข้างเพื่อเรียกเมนูโฮโลแกรม';
+                radarDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+                closePalmGraceTimer = null;
+              }, 600);
+            }
+            return;
+          }
+
+          // พบมือในกล้องแล้ว ยกเลิกตัวนับถอยหลังปิดเมนู
+          if (closePalmGraceTimer) {
+            clearTimeout(closePalmGraceTimer);
+            closePalmGraceTimer = null;
+          }
+
+          // 1) ตรวจจับท่า OK (👌) เพื่อเลือกเปิด URL ของเมนูตรงกลาง
+          const okHand = landmarksList.find(lm => isHandOkGesture(lm));
+          if (okHand && isHudRevealed) {
+            if (!okHoldStart) okHoldStart = now;
+            const okHeld = now - okHoldStart;
+            radarText.textContent = `👌 กำลังเปิดระบบที่เลือก... (${Math.min(100, Math.round(okHeld / 6))}%)`;
+            radarDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            if (okHeld > 650 && lastActiveIndex >= 0) {
+              okHoldStart = 0;
+              openMenuUrl(state.menus[lastActiveIndex]);
+            }
+            return;
+          } else {
+            okHoldStart = 0;
+          }
+
+          // 2) แยกมือที่ "แบค้างไว้ (Anchor Hand)" กับมืออีกข้างที่ใช้ "ปัดซ้าย/ขวา (Swiper Hand)"
+          const openPalms = landmarksList.filter(lm => isHandOpenPalm(lm));
+
+          if (openPalms.length === 0) {
+            // เลิกแบมือ (หุบมือ/กำมือ) -> พับเก็บเมนูทันทีตามแนวหนัง!
+            lastSwiperX = null;
+            setHudVisibility(false);
+            radarText.textContent = '✊ พับเก็บเมนูแล้ว (แบมือ 1 ข้างเพื่อเปิดใหม่)';
+            radarDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            return;
+          }
+
+          // มีมือแบอยู่อย่างน้อย 1 ข้าง -> กางเมนูโฮโลแกรมขึ้นมา!
+          setHudVisibility(true);
+          radarDot.className = 'w-2 h-2 rounded-full bg-cyan-300 animate-pulse';
+
+          // เลือกมือที่ใช้ปัด: ถ้ามี 2 มือ ให้ใช้มือที่เคลื่อนที่มากกว่า (หรือมือที่ไม่ใช่ตัวหลัก) เป็นตัวปัด
+          let swiperHand = null;
+          if (landmarksList.length >= 2) {
+            // มือแรกเป็นมือแบค้าง, มือที่สองเป็นมือปัดซ้ายขวา
+            swiperHand = landmarksList[1];
+            radarText.textContent = '✋ พยุงเมนูอยู่ • ปัดมืออีกข้างซ้าย/ขวา หรือทำท่า 👌 เลือก';
+          } else {
+            // กรณีใช้มือเดียวแบแล้วปัด ก็ยังปัดได้เช่นกัน
+            swiperHand = openPalms[0];
+            radarText.textContent = '✋ เปิดเมนูแล้ว • ปัดมือซ้าย/ขวา หรือทำท่า 👌 เพื่อเข้าลิงก์';
+          }
+
+          if (swiperHand) {
+            const wristX = 1 - swiperHand[0].x; // mirrored X
+            if (lastSwiperX !== null) {
+              const dx = wristX - lastSwiperX;
+              const threshold = landmarksList.length >= 2 ? 0.028 : 0.042;
+              if (Math.abs(dx) > threshold && now - swipeCooldown > 360) {
+                swipeCooldown = now;
+                const count = state.menus.length;
+                const step = (Math.PI * 2) / count;
+                if (dx > 0) {
+                  targetAngle += step;
+                  radarText.textContent = '👉 ปัดขวาเลื่อนเมนู';
+                } else {
+                  targetAngle -= step;
+                  radarText.textContent = '👈 ปัดซ้ายเลื่อนเมนู';
+                }
+                snapNearest();
+              }
+            }
+            lastSwiperX = wristX;
+          }
+        });
+
+        arCameraInstance = new Camera(video, {
+          onFrame: async () => {
+            await hands.send({ image: video });
+          },
+          width: 640,
+          height: 480,
+          facingMode: 'user'
+        });
+
+        await arCameraInstance.start();
+        radarText.textContent = '✋ พร้อมใช้งาน! แบมือ 1 ข้างเพื่อเรียกเมนู';
+      } catch (err) {
+        console.warn('AR Camera error:', err);
+        video.style.display = 'none';
+        radarText.textContent = 'ไม่พบกล้อง (แตะหน้าจอหรือกดตั้งค่าเพื่อเปิดเมนู)';
+        setHudVisibility(true);
+      }
+    }
+
+    async function toggleArCamera() {
+      state.arCameraEnabled = !state.arCameraEnabled;
+      updateSettingsToggleUI();
+      saveLocalState();
+
+      if (!state.arCameraEnabled) {
+        if (arCameraInstance) {
+          arCameraInstance.stop();
+          arCameraInstance = null;
+        }
+        document.getElementById('ar-video').style.display = 'none';
+        const c = document.getElementById('ar-hand-canvas');
+        c.getContext('2d').clearRect(0, 0, c.width, c.height);
+        setHudVisibility(true);
+      } else {
+        setHudVisibility(false);
+        await startArCameraEngine();
+      }
+    }
+
+    // ==========================================
+    // 10. SETTINGS MODAL & GOOGLE SHEETS SYNC
+    // ==========================================
+    let tempMenus = [];
+
+    function openSettings() {
+      document.getElementById('input-sys-title').value = state.systemTitle;
+      document.getElementById('input-sys-subtitle').value = state.systemSubtitle;
+      document.getElementById('input-bg-url').value = state.bgUrl;
+      document.getElementById('input-gas-url').value = state.gasUrl;
+      tempMenus = JSON.parse(JSON.stringify(state.menus));
+      renderMenuEditor();
+      updateSettingsToggleUI();
+
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateSettingsToggleUI() {
+      const sfxBtn = document.getElementById('toggle-sfx-btn');
+      const sfxIcon = document.getElementById('sfx-icon-span');
+      const sfxLabel = document.getElementById('sfx-label-span');
+      if (state.sfxEnabled) {
+        sfxBtn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/60 bg-cyan-500/15 text-cyan-300 transition';
+        sfxIcon.textContent = '🔊';
+        sfxLabel.textContent = 'เสียงเอฟเฟคไซไฟ: เปิด';
+      } else {
+        sfxBtn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-900 text-slate-400 transition';
+        sfxIcon.textContent = '🔇';
+        sfxLabel.textContent = 'เสียงเอฟเฟคไซไฟ: ปิด';
+      }
+
+      const arBtn = document.getElementById('toggle-ar-btn');
+      const arLabel = document.getElementById('ar-label-span');
+      if (state.arCameraEnabled) {
+        arBtn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border border-emerald-500/60 bg-emerald-500/15 text-emerald-300 transition';
+        arLabel.textContent = 'กล้อง AR ตรวจจับมือ: เปิด';
+      } else {
+        arBtn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-900 text-slate-400 transition';
+        arLabel.textContent = 'กล้อง AR ตรวจจับมือ: ปิด';
+      }
+    }
+
+    function toggleSfx() {
+      state.sfxEnabled = !state.sfxEnabled;
+      if (state.sfxEnabled) playTickSound(1.2);
+      updateSettingsToggleUI();
+      saveLocalState();
+    }
+
+    function handleBgUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('input-bg-url').value = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderMenuEditor() {
+      const container = document.getElementById('menu-editor-list');
+      container.innerHTML = '';
+
+      tempMenus.forEach((item, index) => {
+        const iconOptions = Object.keys(ICONS).map(key =>
+          `<option value="${key}" ${item.icon === key ? 'selected' : ''}>${ICON_LABELS[key]}</option>`
+        ).join('');
+
+        const colorSwatches = GLOW_PRESETS.map(p => `
+          <button type="button" onclick="setItemColor(${index}, '${p.hex}')"
+                  title="${p.name}"
+                  class="w-5 h-5 rounded-full border ${item.color === p.hex ? 'border-white scale-125' : 'border-slate-600'} transition"
+                  style="background: ${p.hex}; box-shadow: 0 0 8px ${p.hex};">
+          </button>
+        `).join('');
+
+        const row = document.createElement('div');
+        row.className = 'p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-cyan-400">#${index + 1}</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="shareTempItem(${index})" class="px-2.5 py-0.5 rounded bg-[#06c755]/20 hover:bg-[#06c755] border border-[#06c755]/60 text-xs text-emerald-300 hover:text-white font-semibold transition">แชร์ LINE</button>
+              <button type="button" onclick="moveMenuItem(${index}, -1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">↑</button>
+              <button type="button" onclick="moveMenuItem(${index}, 1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">↓</button>
+              <button type="button" onclick="removeMenuItem(${index})" class="px-2 py-0.5 rounded bg-rose-950/70 hover:bg-rose-800 text-xs text-rose-300">ลบ</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">ชื่อโปรแกรม</label>
+              <input type="text" value="${escapeHtml(item.title)}" onchange="tempMenus[${index}].title = this.value"
+                     class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">คำอธิบายสั้น</label>
+              <input type="text" value="${escapeHtml(item.subtitle || '')}" onchange="tempMenus[${index}].subtitle = this.value"
+                     class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">ไอคอนประจำเมนู</label>
+              <select onchange="tempMenus[${index}].icon = this.value"
+                      class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                ${iconOptions}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">ลิงก์เว็บไซต์ (URL)</label>
+              <input type="url" value="${escapeHtml(item.url || '')}" onchange="tempMenus[${index}].url = this.value"
+                     placeholder="https://..."
+                     class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-cyan-200 focus:border-cyan-400 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">สีเมนู & การ์ดเรืองแสง</label>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${colorSwatches}
+                <input type="color" value="${item.color || '#00e5ff'}" onchange="setItemColor(${index}, this.value)"
+                       title="เลือกสีอิสระ" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function shareTempItem(index) {
+      if (tempMenus[index]) {
+        shareMenuViaLine(tempMenus[index]);
+      }
+    }
+
+    function setItemColor(index, hex) {
+      tempMenus[index].color = hex;
+      renderMenuEditor();
+    }
+
+    function addNewMenuItem() {
+      tempMenus.push({
+        id: Date.now(),
+        title: 'โปรแกรมใหม่',
+        subtitle: 'รายละเอียดระบบงาน',
+        url: 'https://',
+        icon: 'kidney',
+        color: '#00e5ff'
+      });
+      renderMenuEditor();
+    }
+
+    function removeMenuItem(index) {
+      if (tempMenus.length <= 1) {
+        Swal.fire({ icon: 'warning', title: 'ต้องมีเมนูอย่างน้อย 1 รายการ', background: '#0f172a', color: '#fff' });
+        return;
+      }
+      tempMenus.splice(index, 1);
+      renderMenuEditor();
+    }
+
+    function moveMenuItem(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= tempMenus.length) return;
+      const swap = tempMenus[index];
+      tempMenus[index] = tempMenus[target];
+      tempMenus[target] = swap;
+      renderMenuEditor();
+    }
+
+    function resetDefaultMenus() {
+      tempMenus = JSON.parse(JSON.stringify(DEFAULT_MENUS));
+      renderMenuEditor();
+    }
+
+    async function saveAllSettings() {
+      state.systemTitle = document.getElementById('input-sys-title').value.trim() || 'SMART HEMO-HUB AR';
+      state.systemSubtitle = document.getElementById('input-sys-subtitle').value.trim();
+      state.bgUrl = document.getElementById('input-bg-url').value.trim();
+      state.gasUrl = document.getElementById('input-gas-url').value.trim() || DEFAULT_GAS_URL;
+      state.menus = JSON.parse(JSON.stringify(tempMenus));
+
+      saveLocalState();
+      applyVisualSettings();
+      buildMenuCards();
+      closeSettings();
+
+      if (state.gasUrl) {
+        try {
+          Swal.fire({
+            title: 'กำลังบันทึกลง Google Sheets...',
+            allowOutsideClick: false,
+            background: '#0f172a',
+            color: '#fff',
+            didOpen: () => Swal.showLoading()
+          });
+
+          const res = await fetch(state.gasUrl, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'save',
+              menus: state.menus,
+              settings: {
+                systemTitle: state.systemTitle,
+                systemSubtitle: state.systemSubtitle,
+                bgUrl: state.bgUrl.startsWith('data:') ? '' : state.bgUrl
+              }
+            })
+          });
+          const data = await res.json();
+          if (data.status === 'success') {
+            Swal.fire({
+              icon: 'success',
+              title: 'บันทึกสำเร็จ!',
+              text: 'อัปเดตเมนูและซิงค์ลง Google Sheets เรียบร้อยแล้ว',
+              timer: 1800,
+              showConfirmButton: false,
+              background: '#0f172a',
+              color: '#fff'
+            });
+          } else {
+            throw new Error(data.message || 'Sync failed');
+          }
+        } catch (err) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'บันทึกในเครื่องแล้ว',
+            text: 'ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบสิทธิ์ Web App (Anyone)',
+            background: '#0f172a',
+            color: '#fff'
+          });
+        }
+      }
+    }
+
+    async function syncFromGoogleSheet() {
+      const url = document.getElementById('input-gas-url').value.trim() || DEFAULT_GAS_URL;
+      try {
+        Swal.fire({ title: 'กำลังดึงข้อมูลจาก Google Sheets...', background: '#0f172a', color: '#fff', didOpen: () => Swal.showLoading() });
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.status === 'success' && Array.isArray(data.menus) && data.menus.length > 0) {
+          tempMenus = data.menus;
+          if (data.settings) {
+            if (data.settings.systemTitle) document.getElementById('input-sys-title').value = data.settings.systemTitle;
+            if (data.settings.systemSubtitle) document.getElementById('input-sys-subtitle').value = data.settings.systemSubtitle;
+            if (data.settings.bgUrl) document.getElementById('input-bg-url').value = data.settings.bgUrl;
+          }
+          renderMenuEditor();
+          Swal.fire({ icon: 'success', title: `ดึงข้อมูลสำเร็จ (${data.menus.length} เมนู)`, timer: 1500, showConfirmButton: false, background: '#0f172a', color: '#fff' });
+        } else {
+          Swal.fire({ icon: 'info', title: 'ไม่พบข้อมูลใน Sheet', text: 'ระบบจะใช้รายการปัจจุบัน', background: '#0f172a', color: '#fff' });
+        }
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'เชื่อมต่อไม่สำเร็จ', text: err.message, background: '#0f172a', color: '#fff' });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // 11. BOOTSTRAP APP, LIFF & AUTO-START AR CAMERA
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadState();
+      buildMenuCards();
+      animateLoop();
+
+      // เริ่มต้นระบบ AR Camera อัตโนมัติ (ซ่อนเมนูก่อนจนกว่าจะแบมือ 1 ข้าง)
+      startArCameraEngine();
+
+      try {
+        await ensureLiffInit();
+        if (liff.isLoggedIn()) {
+          const prof = await liff.getProfile();
+          if (prof) {
+            lineSenderProfile.displayName = prof.displayName || lineSenderProfile.displayName;
+            lineSenderProfile.pictureUrl = prof.pictureUrl || lineSenderProfile.pictureUrl;
+          }
+          const pending = sessionStorage.getItem('pendingShareMenu');
+          if (pending) {
+            sessionStorage.removeItem('pendingShareMenu');
+            const menuObj = JSON.parse(pending);
+            setTimeout(() => shareMenuViaLine(menuObj), 400);
+          }
+        }
+      } catch (e) {
+        console.warn('LIFF init background:', e);
+      }
+
+      if (state.gasUrl) {
+        try {
+          const res = await fetch(state.gasUrl);
+          const data = await res.json();
+          if (data.status === 'success' && Array.isArray(data.menus) && data.menus.length > 0) {
+            state.menus = data.menus;
+            if (data.settings) {
+              if (data.settings.systemTitle) state.systemTitle = data.settings.systemTitle;
+              if (data.settings.systemSubtitle) state.systemSubtitle = data.settings.systemSubtitle;
+              if (data.settings.bgUrl) state.bgUrl = data.settings.bgUrl;
+            }
+            saveLocalState();
+            applyVisualSettings();
+            buildMenuCards();
+          }
+        } catch (e) {}
+      }
+    });
   </script>
 </body>
-
 </html>
-
