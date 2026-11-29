@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Smart Hemo-Hub AR HUD</title>
+  <title>Smart Hemo-Hub AR Iron Man HUD</title>
   
   <!-- Google Fonts: Prompt & Orbitron -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,10 +63,9 @@
       object-fit: cover;
       transform: scaleX(-1);
       z-index: 0;
-      filter: contrast(1.06) saturate(1.1);
     }
 
-    /* Fallback Background if camera permission denied */
+    /* Fallback Background */
     #fallback-bg {
       position: fixed;
       inset: 0;
@@ -77,13 +76,11 @@
       z-index: -1;
     }
 
-    /* Subtle Sci-Fi Vignette & Scanline Overlay */
+    /* Lightweight Vignette Overlay (removed heavy scanline gradients for faster GPU rendering) */
     #ar-vignette {
       position: fixed;
       inset: 0;
-      background:
-        radial-gradient(circle at 50% 50%, rgba(var(--active-glow-rgb), 0.06) 0%, rgba(2, 6, 18, 0.58) 100%),
-        repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.03) 0px, rgba(0, 229, 255, 0.03) 1px, transparent 1px, transparent 4px);
+      background: radial-gradient(circle at 50% 50%, rgba(var(--active-glow-rgb), 0.05) 0%, rgba(2, 6, 18, 0.55) 100%);
       pointer-events: none;
       z-index: 1;
     }
@@ -107,13 +104,13 @@
       pointer-events: none;
       z-index: 3;
       opacity: 0;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.2s ease;
     }
     #three-canvas.visible {
       opacity: 1;
     }
 
-    /* 3D Carousel Stage — Hidden by default until Open Palm gesture! */
+    /* 3D Carousel Stage — Fast Snap Open/Close */
     #orbit-stage {
       position: fixed;
       inset: 0;
@@ -125,9 +122,9 @@
       cursor: grab;
       touch-action: none;
       opacity: 0;
-      transform: scale(0.78) translateY(30px);
+      transform: scale(0.84) translateY(20px);
       pointer-events: none;
-      transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: opacity 0.18s ease-out, transform 0.18s ease-out;
     }
 
     #orbit-stage.hud-open {
@@ -150,7 +147,7 @@
       justify-content: center;
     }
 
-    /* Menu Cards */
+    /* Menu Cards (Optimized GPU compositing) */
     .menu-card {
       position: absolute;
       width: 230px;
@@ -164,31 +161,25 @@
       text-align: center;
       cursor: pointer;
       will-change: transform, opacity;
-      transition: box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
       --card-color: #00e5ff;
       --card-rgb: 0, 229, 255;
     }
 
-    /* Side / Back Cards: Translucent Hologram */
+    /* Side / Back Cards: Fast Semi-Transparent (no heavy backdrop-filter blur lag) */
     .menu-card:not(.is-front) {
-      background: linear-gradient(155deg, rgba(10, 25, 47, 0.45) 0%, rgba(4, 12, 28, 0.62) 100%);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(var(--card-rgb), 0.4);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(var(--card-rgb), 0.14);
+      background: rgba(8, 20, 42, 0.72);
+      border: 1.5px solid rgba(var(--card-rgb), 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
     /* Front-most Card: SOLID CRISP OPAQUE */
     .menu-card.is-front {
       background: linear-gradient(160deg, #09152b 0%, #050c1a 55%, #0b1c38 100%) !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
       opacity: 1 !important;
       border: 2.5px solid var(--card-color);
       box-shadow:
-        0 0 32px rgba(var(--card-rgb), 0.7),
-        0 0 70px rgba(var(--card-rgb), 0.32),
-        inset 0 0 24px rgba(var(--card-rgb), 0.24);
+        0 0 28px rgba(var(--card-rgb), 0.75),
+        inset 0 0 20px rgba(var(--card-rgb), 0.25);
       z-index: 50 !important;
     }
 
@@ -217,35 +208,6 @@
       border-bottom-right-radius: 6px;
     }
 
-    /* Discreet LINE Share Icon Button on Front Card Top-Right */
-    .card-share-btn {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: rgba(6, 199, 85, 0.18);
-      border: 1.5px solid rgba(6, 199, 85, 0.75);
-      color: #4ade80;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 60;
-      box-shadow: 0 0 12px rgba(6, 199, 85, 0.45);
-      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-    }
-    .menu-card.is-front .card-share-btn {
-      display: flex;
-    }
-    .card-share-btn:hover {
-      background: #06c755;
-      color: #ffffff;
-      transform: scale(1.12);
-      box-shadow: 0 0 18px rgba(6, 199, 85, 0.85);
-    }
-
     .icon-ring {
       width: 100px;
       height: 100px;
@@ -257,14 +219,14 @@
       position: relative;
       background: radial-gradient(circle, rgba(var(--card-rgb), 0.24) 0%, rgba(var(--card-rgb), 0.05) 70%);
       border: 1.5px solid rgba(var(--card-rgb), 0.55);
-      box-shadow: 0 0 22px rgba(var(--card-rgb), 0.35);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 0 20px rgba(var(--card-rgb), 0.35);
+      transition: transform 0.15s ease;
     }
 
     .menu-card.is-front .icon-ring {
-      background: radial-gradient(circle, rgba(var(--card-rgb), 0.38) 0%, #071224 85%);
+      background: radial-gradient(circle, rgba(var(--card-rgb), 0.4) 0%, #071224 85%);
       border: 2px solid var(--card-color);
-      box-shadow: 0 0 28px rgba(var(--card-rgb), 0.75), inset 0 0 14px rgba(var(--card-rgb), 0.45);
+      box-shadow: 0 0 26px rgba(var(--card-rgb), 0.8), inset 0 0 14px rgba(var(--card-rgb), 0.45);
       transform: scale(1.08);
     }
 
@@ -273,7 +235,7 @@
       font-weight: 700;
       line-height: 1.32;
       color: #ffffff;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
       margin-bottom: 6px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -284,7 +246,7 @@
     .card-sub {
       font-size: 0.78rem;
       font-weight: 400;
-      color: rgba(226, 232, 240, 0.85);
+      color: rgba(226, 232, 240, 0.88);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -299,21 +261,20 @@
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.38);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: rgba(255, 255, 255, 0.55);
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.65);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       z-index: 40;
-      transition: all 0.25s ease;
+      transition: all 0.2s ease;
     }
     #subtle-gear-btn:hover {
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       border-color: var(--active-glow);
       color: var(--active-glow);
-      box-shadow: 0 0 15px rgba(var(--active-glow-rgb), 0.5);
       transform: rotate(45deg);
     }
 
@@ -325,10 +286,8 @@
       transform: translateX(-50%);
       padding: 6px 16px;
       border-radius: 999px;
-      background: rgba(5, 12, 26, 0.72);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(var(--active-glow-rgb), 0.45);
-      box-shadow: 0 0 18px rgba(var(--active-glow-rgb), 0.25);
+      background: rgba(5, 12, 26, 0.78);
+      border: 1px solid rgba(var(--active-glow-rgb), 0.5);
       font-size: 0.75rem;
       font-weight: 600;
       color: #e2e8f0;
@@ -418,8 +377,8 @@
     <div id="orbit-ring"></div>
   </main>
 
-  <!-- In-App Holographic Website Frame (Supports Open-Palm "Ask Money" Gesture to Return HOME) -->
-  <div id="browser-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-950/95 backdrop-blur-md">
+  <!-- In-App Holographic Website Frame (For iframe-compatible links + Open-Palm Return HOME) -->
+  <div id="browser-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-950">
     <!-- Persistent Top Bar -->
     <div class="flex items-center justify-between px-3 sm:px-4 py-2.5 bg-slate-900 border-b border-cyan-500/40 shadow-lg gap-2 shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -429,21 +388,11 @@
           <p id="frame-url-text" class="text-[10px] sm:text-[11px] text-slate-400 truncate">🤲 แบมือหงายค้างเพื่อกลับหน้า HOME</p>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- แชร์เข้า LINE (Share Target Picker) -->
-        <button onclick="shareCurrentFrameMenu()"
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#06c755] hover:bg-[#05b34c] text-white shadow-[0_0_12px_rgba(6,199,85,0.45)] transition">
-          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
-          </svg>
-          <span>แชร์ LINE</span>
-        </button>
-        <!-- เปิดเต็มจอ -->
+      <div class="flex items-center gap-2 shrink-0">
         <button onclick="openCurrentFullWindow()"
                 class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
           เปิดเต็มจอ ↗
         </button>
-        <!-- ปุ่มกลับหน้าหลัก HOME -->
         <button onclick="closeBrowser()"
                 class="flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-[0_0_15px_rgba(0,229,255,0.6)] transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -455,38 +404,17 @@
     </div>
 
     <!-- Content Area -->
-    <div class="relative flex-1 w-full bg-slate-950 overflow-hidden">
+    <div class="relative flex-1 w-full bg-white overflow-hidden">
       <div id="iframe-loader" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950 text-cyan-400 z-10">
         <div class="w-10 h-10 border-4 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin mb-3"></div>
         <p class="text-xs tracking-wider">กำลังเชื่อมต่อระบบ...</p>
       </div>
-
-      <!-- Fallback Card for sites that block iframe embedding (Google Sites / Canva) -->
-      <div id="iframe-blocked-card" class="hidden absolute inset-0 flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-900 to-slate-950 z-20">
-        <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 border-2 border-cyan-400/60 bg-cyan-500/10 text-cyan-300 shadow-[0_0_30px_rgba(0,229,255,0.3)]" id="blocked-icon-box"></div>
-        <h3 id="blocked-title" class="text-xl font-bold text-white mb-1">ชื่อระบบ</h3>
-        <p id="blocked-sub" class="text-sm text-slate-300 max-w-md mb-6">คำอธิบายระบบ</p>
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <button onclick="openCurrentFullWindow()"
-                  class="px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-[0_0_25px_rgba(0,229,255,0.5)] transition">
-            🚀 เปิดเข้าใช้งานหน้าเว็บนี้
-          </button>
-          <button onclick="shareCurrentFrameMenu()"
-                  class="px-5 py-3 rounded-xl font-bold text-sm bg-[#06c755] hover:bg-[#05b34c] text-white shadow-[0_0_20px_rgba(6,199,85,0.45)] transition">
-            ส่งการ์ดให้เพื่อนใน LINE
-          </button>
-        </div>
-        <p class="text-[11px] text-slate-400 mt-5 max-w-sm">
-          * ทำท่า <b>แบมือขอเงิน (🤲)</b> ค้างไว้ 1 วินาที หรือกดปุ่ม <b>HOME</b> เพื่อกลับหน้าหลัก AR
-        </p>
-      </div>
-
       <iframe id="app-iframe" class="w-full h-full border-0 bg-white" onload="onIframeLoaded()"></iframe>
     </div>
   </div>
 
   <!-- Settings Modal -->
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5">
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 p-3 sm:p-5">
     <div class="w-full max-w-4xl max-h-[92vh] flex flex-col bg-slate-900 border border-cyan-500/40 rounded-2xl shadow-[0_0_50px_rgba(0,229,255,0.2)] overflow-hidden">
       
       <!-- Modal Header -->
@@ -507,13 +435,13 @@
 
         <!-- Gesture Legend Guide -->
         <div class="bg-cyan-950/35 border border-cyan-500/35 rounded-xl p-3.5 text-xs text-cyan-100 space-y-1.5">
-          <div class="font-bold text-cyan-300 text-sm">🦾 คู่มือควบคุมท่าทางมือ AR (Iron Man Mode):</div>
+          <div class="font-bold text-cyan-300 text-sm">🦾 คู่มือควบคุมท่าทางมือ AR (High-Speed Mode):</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            <div>• <b>แบมือ 1 ข้าง (✋):</b> เรียกแผงเมนูโฮโลแกรมขึ้นมา</div>
+            <div>• <b>แบมือ 1 ข้าง (✋):</b> เรียกแผงเมนูโฮโลแกรมขึ้นมาทันที</div>
             <div>• <b>มือหนึ่งแบไว้ + อีกมือปัดซ้าย/ขวา:</b> หมุนเลื่อนสลับเมนู</div>
             <div>• <b>หุบมือ / เก็บมือ (✊):</b> พับเก็บซ่อนเมนูทั้งหมด</div>
-            <div>• <b>ทำท่า OK (👌) หรือ ดับเบิลคลิก:</b> เลือกเปิดลิงก์เมนูตรงกลาง</div>
-            <div class="sm:col-span-2">• <b>ทำท่าแบมือขอเงิน (🤲 หงายมือค้าง 1 วิ):</b> ปิดหน้าเว็บและกลับหน้าหลัก HOME</div>
+            <div>• <b>ทำท่า OK (👌) หรือ ดับเบิลคลิก:</b> เปิดเข้าใช้งานลิงก์ทันที</div>
+            <div class="sm:col-span-2">• <b>ทำท่าแบมือขอเงิน (🤲 หงายมือค้าง):</b> ปิดหน้าเว็บและกลับหน้าหลัก HOME</div>
           </div>
         </div>
 
@@ -619,9 +547,8 @@
     // ==========================================
     // 1. CONFIG & ICON LIBRARY & GLOW PRESETS
     // ==========================================
-    const LIFF_ID = '2007625222-TFpQxhJE';
+    const LIFF_ID = '2007625222-arDUj0KW';
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwdcTiXM2kwYhKkfyNnHjQu4XpJYtKNE1vkeLx-t1jUr2Ni3KnSttvQkvFQOSbdDj6eOQ/exec';
-    const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
 
     const ICONS = {
       kidney: `<svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 4C6.5 4 4 6.7 4 10c0 2.5 1.3 4.5 2.5 6 1.2 1.5 2 4 4 4 1.5 0 2.5-1.2 2.5-2.8 0-1.4-1-2.2-1-3.7s1.2-2.5 1.2-4.2C13.2 6.5 11.8 4 9.5 4z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 4c3 0 5.5 2.7 5.5 6 0 2.5-1.3 4.5-2.5 6-1.2 1.5-2 4-4 4-1.5 0-2.5-1.2-2.5-2.8 0-1.4 1-2.2 1-3.7s-1.2-2.5-1.2-4.2C10.8 6.5 12.2 4 14.5 4z"/></svg>`,
@@ -653,21 +580,6 @@
       book: 'คู่มือ/SOP'
     };
 
-    const ICON_EMOJIS = {
-      kidney: '🩺',
-      water: '💧',
-      shield: '🛡️',
-      syringe: '💉',
-      pill: '💊',
-      box: '📦',
-      biohazard: '☣️',
-      pulse: '💓',
-      flask: '🧪',
-      cpu: '🤖',
-      chart: '📊',
-      book: '📘'
-    };
-
     const GLOW_PRESETS = [
       { name: 'ฟ้าไซไฟ (Cyan)', hex: '#00e5ff' },
       { name: 'เขียวมิ้นต์ (Mint)', hex: '#10b981' },
@@ -688,7 +600,7 @@
     ];
 
     // ==========================================
-    // 2. APPLICATION STATE & LINE PROFILE
+    // 2. APPLICATION STATE
     // ==========================================
     let state = {
       systemTitle: 'SMART HEMO-HUB AR',
@@ -700,18 +612,13 @@
       menus: JSON.parse(JSON.stringify(DEFAULT_MENUS))
     };
 
-    let lineSenderProfile = {
-      displayName: 'พยาบาลอ้อม',
-      pictureUrl: DEFAULT_AVATAR
-    };
-
     let currentOpenedMenu = null;
-    let isHudRevealed = false;       // เริ่มต้นซ่อนเมนูไว้จนกว่าจะแบมือ 1 ข้าง
-    let forcePinMenu = false;        // โหมดค้างเมนูเผื่อไม่มีกล้อง
+    let isHudRevealed = false;
+    let forcePinMenu = false;
 
     function loadState() {
       try {
-        const saved = localStorage.getItem('hemoHub3D_AR_v1');
+        const saved = localStorage.getItem('hemoHub3D_AR_fast_v1');
         if (saved) {
           const parsed = JSON.parse(saved);
           state = { ...state, ...parsed };
@@ -727,7 +634,7 @@
     }
 
     function saveLocalState() {
-      localStorage.setItem('hemoHub3D_AR_v1', JSON.stringify(state));
+      localStorage.setItem('hemoHub3D_AR_fast_v1', JSON.stringify(state));
     }
 
     function applyVisualSettings() {
@@ -749,7 +656,7 @@
     }
 
     // ==========================================
-    // 3. HUD REVEAL / HIDE TRANSITIONS (IRON MAN EFFECT)
+    // 3. HUD REVEAL / HIDE TRANSITIONS
     // ==========================================
     function setHudVisibility(show) {
       if (forcePinMenu) show = true;
@@ -777,7 +684,7 @@
     }
 
     // ==========================================
-    // 4. LINE LIFF & NAVY-GOLD FLEX MESSAGE SHARE
+    // 4. LINE LIFF INIT
     // ==========================================
     let liffInitPromise = null;
     function ensureLiffInit() {
@@ -785,280 +692,6 @@
         liffInitPromise = liff.init({ liffId: LIFF_ID });
       }
       return liffInitPromise;
-    }
-
-    function buildNavyGoldFlexMessage(menu, sender) {
-      const emoji = ICON_EMOJIS[menu.icon] || '🩺';
-      const unitLabel = state.systemSubtitle || 'หน่วยไตเทียม สถาบันบำราศนราดูร';
-      const senderName = (sender && sender.displayName) ? sender.displayName : 'พยาบาลอ้อม';
-      const senderPic = (sender && sender.pictureUrl && /^https:\/\//i.test(sender.pictureUrl))
-        ? sender.pictureUrl
-        : DEFAULT_AVATAR;
-
-      // แจกเฉพาะลิงก์ของระบบที่กดแชร์เท่านั้น
-      const targetUrl = String(menu.url || '').trim();
-
-      return {
-        type: 'flex',
-        altText: `${emoji} ${menu.title} — แชร์โดย ${senderName}`,
-        contents: {
-          type: 'bubble',
-          size: 'mega',
-          body: {
-            type: 'box',
-            layout: 'vertical',
-            backgroundColor: '#0F1B4C',
-            paddingAll: '14px',
-            contents: [
-              {
-                type: 'box',
-                layout: 'vertical',
-                borderWidth: '2px',
-                borderColor: '#D4AF37',
-                cornerRadius: '16px',
-                paddingAll: '4px',
-                contents: [
-                  {
-                    type: 'box',
-                    layout: 'vertical',
-                    borderWidth: '1px',
-                    borderColor: '#9C7A2E',
-                    cornerRadius: '12px',
-                    paddingAll: '18px',
-                    spacing: 'md',
-                    contents: [
-                      {
-                        type: 'box',
-                        layout: 'vertical',
-                        alignItems: 'center',
-                        contents: [
-                          {
-                            type: 'text',
-                            text: emoji,
-                            size: '3xl',
-                            align: 'center'
-                          },
-                          {
-                            type: 'text',
-                            text: 'HEMODIALYSIS SYSTEM',
-                            color: '#EBD28C',
-                            weight: 'bold',
-                            size: 'xxs',
-                            align: 'center',
-                            margin: 'sm'
-                          },
-                          {
-                            type: 'text',
-                            text: unitLabel,
-                            color: '#F3EBD6',
-                            size: 'xxs',
-                            align: 'center',
-                            margin: 'xs',
-                            wrap: true
-                          }
-                        ]
-                      },
-                      {
-                        type: 'separator',
-                        color: '#9C7A2E',
-                        margin: 'md'
-                      },
-                      {
-                        type: 'box',
-                        layout: 'vertical',
-                        spacing: 'xs',
-                        margin: 'md',
-                        contents: [
-                          {
-                            type: 'text',
-                            text: menu.title || 'ระบบงานหน่วยไตเทียม',
-                            color: '#FAF5E8',
-                            weight: 'bold',
-                            size: 'lg',
-                            align: 'center',
-                            wrap: true
-                          },
-                          {
-                            type: 'text',
-                            text: menu.subtitle || 'ระบบสารสนเทศทางการพยาบาล',
-                            color: '#EBD28C',
-                            size: 'xs',
-                            align: 'center',
-                            wrap: true,
-                            margin: 'xs'
-                          }
-                        ]
-                      },
-                      {
-                        type: 'separator',
-                        color: '#2A3A75',
-                        margin: 'md'
-                      },
-                      {
-                        type: 'box',
-                        layout: 'horizontal',
-                        alignItems: 'center',
-                        spacing: 'md',
-                        margin: 'md',
-                        backgroundColor: '#16245E',
-                        cornerRadius: '12px',
-                        paddingAll: '10px',
-                        contents: [
-                          {
-                            type: 'box',
-                            layout: 'vertical',
-                            width: '44px',
-                            height: '44px',
-                            cornerRadius: '22px',
-                            borderWidth: '2px',
-                            borderColor: '#D4AF37',
-                            contents: [
-                              {
-                                type: 'image',
-                                url: senderPic,
-                                size: 'full',
-                                aspectMode: 'cover',
-                                aspectRatio: '1:1'
-                              }
-                            ]
-                          },
-                          {
-                            type: 'box',
-                            layout: 'vertical',
-                            flex: 1,
-                            contents: [
-                              {
-                                type: 'text',
-                                text: 'ส่งต่อโดย',
-                                color: '#EBD28C',
-                                size: 'xxs'
-                              },
-                              {
-                                type: 'text',
-                                text: senderName,
-                                color: '#FAF5E8',
-                                weight: 'bold',
-                                size: 'sm',
-                                wrap: true
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        type: 'button',
-                        style: 'primary',
-                        color: '#D4AF37',
-                        height: 'sm',
-                        margin: 'lg',
-                        action: {
-                          type: 'uri',
-                          label: '🚀 เปิดใช้งานระบบ',
-                          uri: targetUrl
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      };
-    }
-
-    async function shareMenuViaLine(menu) {
-      if (!menu || !menu.url || !/^https?:\/\//i.test(menu.url)) {
-        Swal.fire({
-          icon: 'warning',
-          title: 'ยังไม่มีลิงก์ที่ถูกต้อง',
-          text: 'กรุณาใส่ลิงก์เว็บไซต์ (https://...) ของเมนูนี้ในหน้าตั้งค่าก่อนแชร์',
-          background: '#0f172a',
-          color: '#fff',
-          confirmButtonColor: '#06b6d4'
-        });
-        return;
-      }
-
-      playTickSound(1.4);
-
-      try {
-        Swal.fire({
-          title: 'กำลังเตรียมการ์ดแชร์ LINE...',
-          allowOutsideClick: false,
-          background: '#0f172a',
-          color: '#fff',
-          didOpen: () => Swal.showLoading()
-        });
-
-        await ensureLiffInit();
-
-        if (!liff.isLoggedIn()) {
-          Swal.close();
-          sessionStorage.setItem('pendingShareMenu', JSON.stringify(menu));
-          liff.login({ redirectUri: window.location.href });
-          return;
-        }
-
-        try {
-          const prof = await liff.getProfile();
-          if (prof) {
-            lineSenderProfile.displayName = prof.displayName || lineSenderProfile.displayName;
-            lineSenderProfile.pictureUrl = prof.pictureUrl || lineSenderProfile.pictureUrl;
-          }
-        } catch (e) {}
-
-        const flexMsg = buildNavyGoldFlexMessage(menu, lineSenderProfile);
-        Swal.close();
-
-        if (liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker')) {
-          const res = await liff.shareTargetPicker([flexMsg], { isMultiple: true });
-          if (res) {
-            playSelectSound();
-            Swal.fire({
-              icon: 'success',
-              title: 'ส่งการ์ดเข้า LINE สำเร็จ!',
-              text: `แชร์ "${menu.title}" เรียบร้อยแล้ว`,
-              timer: 1600,
-              showConfirmButton: false,
-              background: '#0f172a',
-              color: '#fff'
-            });
-          }
-        } else {
-          const shareUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(menu.url)}&text=${encodeURIComponent(menu.title)}`;
-          window.open(shareUrl, '_blank');
-        }
-      } catch (err) {
-        Swal.close();
-        Swal.fire({
-          icon: 'error',
-          title: 'ไม่สามารถเปิดหน้าแชร์ได้',
-          html: `<p class="text-xs text-slate-300 mb-3">${escapeHtml(err.message || 'กรุณาตรวจสอบการเปิดสิทธิ์ Share Target Picker ใน LINE Developers Console')}</p>
-                 <button onclick="copyMenuLink('${escapeHtml(menu.url)}')" class="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">📋 คัดลอกลิงก์ระบบแทน</button>`,
-          showConfirmButton: false,
-          background: '#0f172a',
-          color: '#fff'
-        });
-      }
-    }
-
-    function shareCurrentFrameMenu() {
-      if (currentOpenedMenu) {
-        shareMenuViaLine(currentOpenedMenu);
-      }
-    }
-
-    function copyMenuLink(url) {
-      navigator.clipboard.writeText(url);
-      Swal.fire({
-        icon: 'success',
-        title: 'คัดลอกลิงก์แล้ว',
-        timer: 1200,
-        showConfirmButton: false,
-        background: '#0f172a',
-        color: '#fff'
-      });
     }
 
     // ==========================================
@@ -1083,18 +716,18 @@
         const gain = audioCtx.createGain();
         osc.type = 'sine';
         if (opening) {
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.exponentialRampToValueAtTime(880, now + 0.24);
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.16);
         } else {
           osc.frequency.setValueAtTime(720, now);
-          osc.frequency.exponentialRampToValueAtTime(160, now + 0.22);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.15);
         }
         gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 0.26);
+        osc.stop(now + 0.18);
       } catch (e) {}
     }
 
@@ -1105,17 +738,17 @@
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
-        const baseFreq = Math.min(1200, 520 + Math.abs(speed) * 280);
+        const baseFreq = Math.min(1250, 560 + Math.abs(speed) * 280);
         osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.045);
+        osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.035);
 
         gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
 
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.05);
+        osc.stop(audioCtx.currentTime + 0.04);
       } catch (e) {}
     }
 
@@ -1124,23 +757,23 @@
       try {
         initAudio();
         const now = audioCtx.currentTime;
-        [523.25, 659.25, 1046.5].forEach((freq, i) => {
+        [587.33, 880, 1174.66].forEach((freq, i) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + i * 0.055);
-          gain.gain.setValueAtTime(0.15, now + i * 0.055);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.22);
+          osc.frequency.setValueAtTime(freq, now + i * 0.04);
+          gain.gain.setValueAtTime(0.15, now + i * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.16);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
-          osc.start(now + i * 0.055);
-          osc.stop(now + i * 0.055 + 0.24);
+          osc.start(now + i * 0.04);
+          osc.stop(now + i * 0.04 + 0.18);
         });
       } catch (e) {}
     }
 
     // ==========================================
-    // 6. 3D GRABBABLE ORBIT ENGINE + DOUBLE CLICK
+    // 6. HIGH-SPEED 3D ORBIT ENGINE + DOUBLE CLICK
     // ==========================================
     const orbitRing = document.getElementById('orbit-ring');
     const orbitStage = document.getElementById('orbit-stage');
@@ -1167,24 +800,12 @@
         card.style.setProperty('--card-rgb', rgb);
 
         card.innerHTML = `
-          <button type="button" class="card-share-btn" title="แชร์ลิงก์ระบบนี้เข้า LINE">
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
-            </svg>
-          </button>
           <div class="icon-ring" style="color: ${color};">
             ${ICONS[menu.icon] || ICONS.kidney}
           </div>
           <div class="card-title">${escapeHtml(menu.title)}</div>
           <div class="card-sub">${escapeHtml(menu.subtitle || '')}</div>
         `;
-
-        const shareBtn = card.querySelector('.card-share-btn');
-        shareBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-        shareBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          shareMenuViaLine(menu);
-        });
 
         // คลิก 1 ครั้งหมุนมาตรงกลาง / คลิกซ้ำหรือดับเบิลคลิกเปิด URL ทันที
         card.addEventListener('click', (e) => {
@@ -1258,7 +879,7 @@
           card.style.opacity = '1';
         } else {
           card.classList.remove('is-front');
-          card.style.opacity = (0.28 + depthNorm * 0.55).toFixed(2);
+          card.style.opacity = (0.32 + depthNorm * 0.52).toFixed(2);
         }
       });
 
@@ -1293,7 +914,7 @@
       const dx = e.clientX - lastX;
       lastX = e.clientX;
       dragDistance += Math.abs(dx);
-      const sensitivity = window.innerWidth < 640 ? 0.0065 : 0.0042;
+      const sensitivity = window.innerWidth < 640 ? 0.0085 : 0.0055;
       velocity = dx * sensitivity;
       currentAngle += velocity;
       targetAngle = currentAngle;
@@ -1302,7 +923,7 @@
     window.addEventListener('pointerup', () => {
       if (!isDragging) return;
       isDragging = false;
-      targetAngle = currentAngle + velocity * 14;
+      targetAngle = currentAngle + velocity * 10;
       snapNearest();
     });
 
@@ -1310,9 +931,9 @@
       e.preventDefault();
       initAudio();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      targetAngle -= delta * 0.0022;
+      targetAngle -= delta * 0.003;
       clearTimeout(window._wheelSnapTimer);
-      window._wheelSnapTimer = setTimeout(snapNearest, 140);
+      window._wheelSnapTimer = setTimeout(snapNearest, 100);
     }, { passive: false });
 
     window.addEventListener('keydown', (e) => {
@@ -1347,7 +968,8 @@
 
     function animateLoop() {
       if (!isDragging) {
-        currentAngle += (targetAngle - currentAngle) * 0.11;
+        // เพิ่มค่า Snappiness เป็น 0.24 เพื่อให้เมนูหมุนตามมือทันที ไม่หน่วง
+        currentAngle += (targetAngle - currentAngle) * 0.24;
       }
       updateOrbitLayout();
       if (window.renderThreeScene) {
@@ -1357,12 +979,12 @@
     }
 
     // ==========================================
-    // 7. THREE.JS HOLOGRAPHIC PEDESTAL & PARTICLES
+    // 7. THREE.JS HOLOGRAPHIC PEDESTAL
     // ==========================================
     (function initThree() {
       const canvas = document.getElementById('three-canvas');
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       const scene = new THREE.Scene();
@@ -1370,7 +992,7 @@
       camera.position.set(0, 2.2, 8.5);
       camera.lookAt(0, -0.3, 0);
 
-      const ringGeo = new THREE.RingGeometry(2.7, 2.82, 64);
+      const ringGeo = new THREE.RingGeometry(2.7, 2.82, 48);
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0x00e5ff,
         side: THREE.DoubleSide,
@@ -1382,7 +1004,7 @@
       baseRing.position.y = -2.1;
       scene.add(baseRing);
 
-      const outerGeo = new THREE.RingGeometry(3.15, 3.18, 64);
+      const outerGeo = new THREE.RingGeometry(3.15, 3.18, 48);
       const outerMat = new THREE.MeshBasicMaterial({
         color: 0x00e5ff,
         side: THREE.DoubleSide,
@@ -1394,34 +1016,15 @@
       outerRing.position.y = -2.12;
       scene.add(outerRing);
 
-      const pCount = 90;
-      const pGeo = new THREE.BufferGeometry();
-      const pPos = new Float32Array(pCount * 3);
-      for (let i = 0; i < pCount; i++) {
-        pPos[i * 3] = (Math.random() - 0.5) * 14;
-        pPos[i * 3 + 1] = (Math.random() - 0.5) * 8;
-        pPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
-      }
-      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-      const pMat = new THREE.PointsMaterial({
-        color: 0x00e5ff,
-        size: 0.055,
-        transparent: true,
-        opacity: 0.55
-      });
-      const particles = new THREE.Points(pGeo, pMat);
-      scene.add(particles);
-
       window.updateThreeRingColor = (hex) => {
         ringMat.color.set(hex);
         outerMat.color.set(hex);
-        pMat.color.set(hex);
       };
 
       window.renderThreeScene = (orbitAngle) => {
+        if (!isHudRevealed) return;
         baseRing.rotation.z = orbitAngle;
         outerRing.rotation.z = -orbitAngle * 0.5;
-        particles.rotation.y += 0.0008;
         renderer.render(scene, camera);
       };
 
@@ -1433,9 +1036,12 @@
     })();
 
     // ==========================================
-    // 8. IN-APP HUD FRAME & URL LAUNCHER
+    // 8. DIRECT INSTANT URL LAUNCHER (NO SHARE PROMPT)
     // ==========================================
+    let isLaunchingUrl = false;
+
     function openMenuUrl(menu) {
+      if (isLaunchingUrl) return;
       if (!menu || !menu.url) {
         Swal.fire({
           icon: 'info',
@@ -1448,40 +1054,41 @@
         return;
       }
 
+      isLaunchingUrl = true;
+      setTimeout(() => { isLaunchingUrl = false; }, 1200);
+
       playSelectSound();
       currentOpenedMenu = menu;
       const url = menu.url.trim();
 
+      // เว็บที่บล็อก iframe (Google Sites / Canva) หรือโมเดล 3D หนักๆ -> เปิดเข้าใช้งานทันทีโดยไม่ถาม!
+      const isDirectExternal = /sites\.google\.com|canva\.site|RO3dbidi/i.test(url);
+      const isHeavy3D = /RO3dbidi/i.test(url);
+
+      if (isDirectExternal) {
+        if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) {
+          liff.openWindow({
+            url: url,
+            external: isHeavy3D
+          });
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        return;
+      }
+
+      // เว็บที่รองรับกรอบ (เช่น Google Apps Script / GitHub Pages ทั่วไป) -> เปิดในกรอบ HUD ทันที
       const modal = document.getElementById('browser-modal');
       const iframe = document.getElementById('app-iframe');
       const loader = document.getElementById('iframe-loader');
-      const blockedCard = document.getElementById('iframe-blocked-card');
 
       document.getElementById('frame-title').textContent = menu.title;
-      document.getElementById('frame-url-text').textContent = '🤲 แบมือหงายค้าง 1 วินาที เพื่อกลับหน้า HOME';
+      document.getElementById('frame-url-text').textContent = '🤲 แบมือหงายค้างเพื่อกลับหน้า HOME';
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-
-      const isStrictNoFrame = /sites\.google\.com|canva\.site/i.test(url);
-
-      if (isStrictNoFrame) {
-        loader.style.display = 'none';
-        iframe.style.display = 'none';
-        iframe.src = 'about:blank';
-
-        document.getElementById('blocked-icon-box').innerHTML = ICONS[menu.icon] || ICONS.kidney;
-        document.getElementById('blocked-title').textContent = menu.title;
-        document.getElementById('blocked-sub').textContent = menu.subtitle || '';
-        blockedCard.classList.remove('hidden');
-        blockedCard.classList.add('flex');
-      } else {
-        blockedCard.classList.add('hidden');
-        blockedCard.classList.remove('flex');
-        iframe.style.display = 'block';
-        loader.style.display = 'flex';
-        iframe.src = url;
-      }
+      loader.style.display = 'flex';
+      iframe.src = url;
     }
 
     function onIframeLoaded() {
@@ -1491,13 +1098,8 @@
     function openCurrentFullWindow() {
       if (!currentOpenedMenu || !currentOpenedMenu.url) return;
       const url = currentOpenedMenu.url.trim();
-      const isHeavy3D = /RO3dbidi/i.test(url);
-
       if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) {
-        liff.openWindow({
-          url: url,
-          external: isHeavy3D
-        });
+        liff.openWindow({ url: url, external: true });
       } else {
         window.open(url, '_blank', 'noopener,noreferrer');
       }
@@ -1508,21 +1110,13 @@
       currentOpenedMenu = null;
       const modal = document.getElementById('browser-modal');
       const iframe = document.getElementById('app-iframe');
-      const blockedCard = document.getElementById('iframe-blocked-card');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-      blockedCard.classList.add('hidden');
-      blockedCard.classList.remove('flex');
       iframe.src = 'about:blank';
     }
 
     // ==========================================
-    // 9. IRON MAN 2-HANDED WEB AR ENGINE (MEDIAPIPE HANDS)
-    //    - เปิดกล้องอัตโนมัติ ซ่อนเมนูก่อนจนกว่าจะแบมือ 1 ข้าง
-    //    - มือหนึ่งแบค้างไว้ + อีกมือปัดซ้ายขวา -> เลื่อนเมนู
-    //    - หุบมือ / เก็บมือ -> พับเก็บเมนู
-    //    - ทำท่า OK (👌) -> เลือกเปิด URL ของเมนูตรงกลาง
-    //    - ทำท่าแบมือขอเงิน (🤲) -> กลับหน้า HOME
+    // 9. TURBO-CHARGED IRON MAN WEB AR ENGINE
     // ==========================================
     let arCameraInstance = null;
     let lastSwiperX = null;
@@ -1532,7 +1126,6 @@
     let closePalmGraceTimer = null;
 
     function isHandOpenPalm(lm) {
-      // ตรวจว่านิ้วทั้ง 4 (ชี้ กลาง นาง ก้อย) เหยียดกางออกเหนือข้อต่อ PIP
       const indexOpen = lm[8].y < lm[6].y;
       const middleOpen = lm[12].y < lm[10].y;
       const ringOpen = lm[16].y < lm[14].y;
@@ -1541,17 +1134,17 @@
     }
 
     function isHandOkGesture(lm) {
-      // ท่า OK: ปลายนิ้วโป้ง (4) แตะใกล้ปลายนิ้วชี้ (8) และนิ้วกลาง นาง ก้อย เหยียดขึ้น
       const dx = lm[4].x - lm[8].x;
       const dy = lm[4].y - lm[8].y;
       const pinchDist = Math.hypot(dx, dy);
       const middleUp = lm[12].y < lm[10].y;
       const ringUp = lm[16].y < lm[14].y;
       const pinkyUp = lm[20].y < lm[18].y;
-      return pinchDist < 0.055 && middleUp && ringUp && pinkyUp;
+      return pinchDist < 0.06 && middleUp && ringUp && pinkyUp;
     }
 
-    function drawSciFiHandOverlay(ctx, canvas, multiLandmarks, multiHandedness) {
+    // วาดโครงกระดูกมือแบบ High-FPS (ตัด shadowBlur หนักๆ ออกเพื่อให้ลื่น 60fps)
+    function drawSciFiHandOverlay(ctx, canvas, multiLandmarks) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!multiLandmarks || multiLandmarks.length === 0) return;
 
@@ -1565,49 +1158,29 @@
         [13,17],[17,18],[18,19],[19,20],[0,17]
       ];
 
+      ctx.strokeStyle = glowColor;
+      ctx.lineWidth = 2;
+
       multiLandmarks.forEach((lm) => {
-        // วาดเส้นโครงกระดูกโฮโลแกรม (กลับด้าน X ให้ตรงกับวิดีโอ Mirror)
-        ctx.strokeStyle = glowColor;
-        ctx.lineWidth = 2;
-        ctx.shadowColor = glowColor;
-        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let i = 0; i < connections.length; i++) {
+          const [a, b] = connections[i];
+          ctx.moveTo((1 - lm[a].x) * canvas.width, lm[a].y * canvas.height);
+          ctx.lineTo((1 - lm[b].x) * canvas.width, lm[b].y * canvas.height);
+        }
+        ctx.stroke();
 
-        connections.forEach(([a, b]) => {
-          const x1 = (1 - lm[a].x) * canvas.width;
-          const y1 = lm[a].y * canvas.height;
-          const x2 = (1 - lm[b].x) * canvas.width;
-          const y2 = lm[b].y * canvas.height;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        });
-
-        // วาดจุดข้อต่อเรืองแสง
-        lm.forEach((pt, idx) => {
-          const x = (1 - pt.x) * canvas.width;
-          const y = pt.y * canvas.height;
-          ctx.fillStyle = idx === 8 || idx === 4 ? '#ffffff' : glowColor;
-          ctx.beginPath();
-          ctx.arc(x, y, idx === 0 ? 5 : 3, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        // ถ้าแบมือ วาดวงแหวนพลังงาน Repulsor กลางฝ่ามือ (จุด 9)
+        // วาดวงแหวนพลังงานกลางฝ่ามือเมื่อแบมือ
         if (isHandOpenPalm(lm)) {
           const cx = (1 - lm[9].x) * canvas.width;
           const cy = lm[9].y * canvas.height;
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
           ctx.stroke();
-
           ctx.strokeStyle = glowColor;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.lineWidth = 2;
         }
       });
     }
@@ -1642,74 +1215,70 @@
           locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
         });
 
+        // ปรับเป็น modelComplexity: 0 (Lite) เพื่อให้ประมวลผลเร็วที่สุด ลดอาการดีเลย์บนมือถือ!
         hands.setOptions({
-          maxNumHands: 2, // รองรับ 2 มือพร้อมกัน: มือหนึ่งแบค้าง อีกมือปัดซ้ายขวา
-          modelComplexity: 1,
-          minDetectionConfidence: 0.65,
-          minTrackingConfidence: 0.6
+          maxNumHands: 2,
+          modelComplexity: 0,
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.55
         });
 
         hands.onResults((results) => {
           const landmarksList = results.multiHandLandmarks || [];
-          drawSciFiHandOverlay(ctx, canvas, landmarksList, results.multiHandedness);
+          drawSciFiHandOverlay(ctx, canvas, landmarksList);
 
           const now = Date.now();
           const isBrowserOpen = !document.getElementById('browser-modal').classList.contains('hidden');
 
           // ---------------------------------------------
-          // กรณีที่ 1: กำลังเปิดหน้าต่างเว็บไซต์อยู่ -> รอรับท่า "แบมือขอเงิน (🤲)" เพื่อกลับหน้า HOME
+          // 1. กำลังเปิดหน้าต่างเว็บไซต์อยู่ -> รอท่าแบมือขอเงิน (🤲) เพื่อกลับหน้า HOME
           // ---------------------------------------------
           if (isBrowserOpen) {
             const anyOpenPalm = landmarksList.some(lm => isHandOpenPalm(lm));
             if (anyOpenPalm) {
               if (!homePalmHoldStart) homePalmHoldStart = now;
               const heldMs = now - homePalmHoldStart;
-              radarText.textContent = `🤲 กำลังกลับหน้า HOME... (${Math.min(100, Math.round(heldMs / 9))}%)`;
-              if (heldMs > 900) {
+              radarText.textContent = `🤲 กำลังกลับหน้า HOME...`;
+              if (heldMs > 550) {
                 homePalmHoldStart = 0;
                 closeBrowser();
                 radarText.textContent = '🏠 กลับมาหน้าหลัก AR แล้ว';
               }
             } else {
               homePalmHoldStart = 0;
-              radarText.textContent = '🤲 แบมือหงายค้าง 1 วินาที เพื่อกลับหน้า HOME';
             }
             return;
           }
 
           // ---------------------------------------------
-          // กรณีที่ 2: อยู่หน้าหลัก AR
+          // 2. หน้าหลัก AR
           // ---------------------------------------------
           if (landmarksList.length === 0) {
             lastSwiperX = null;
             okHoldStart = 0;
-            // หากไม่พบมือเลย หน่วงเวลา 0.6 วิ แล้วค่อยพับเก็บเมนูอัตโนมัติ
             if (isHudRevealed && !forcePinMenu && !closePalmGraceTimer) {
               closePalmGraceTimer = setTimeout(() => {
                 setHudVisibility(false);
                 radarText.textContent = '✋ แบมือ 1 ข้างเพื่อเรียกเมนูโฮโลแกรม';
                 radarDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
                 closePalmGraceTimer = null;
-              }, 600);
+              }, 350);
             }
             return;
           }
 
-          // พบมือในกล้องแล้ว ยกเลิกตัวนับถอยหลังปิดเมนู
           if (closePalmGraceTimer) {
             clearTimeout(closePalmGraceTimer);
             closePalmGraceTimer = null;
           }
 
-          // 1) ตรวจจับท่า OK (👌) เพื่อเลือกเปิด URL ของเมนูตรงกลาง
+          // 2.1 ท่า OK (👌) -> เปิดเข้าใช้งานลิงก์ทันที (หน่วงแค่ 220ms กันลั่น)
           const okHand = landmarksList.find(lm => isHandOkGesture(lm));
           if (okHand && isHudRevealed) {
             if (!okHoldStart) okHoldStart = now;
-            const okHeld = now - okHoldStart;
-            radarText.textContent = `👌 กำลังเปิดระบบที่เลือก... (${Math.min(100, Math.round(okHeld / 6))}%)`;
-            radarDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-            if (okHeld > 650 && lastActiveIndex >= 0) {
+            if (now - okHoldStart > 220 && lastActiveIndex >= 0) {
               okHoldStart = 0;
+              radarText.textContent = '👌 เปิดเข้าใช้งานระบบ!';
               openMenuUrl(state.menus[lastActiveIndex]);
             }
             return;
@@ -1717,49 +1286,41 @@
             okHoldStart = 0;
           }
 
-          // 2) แยกมือที่ "แบค้างไว้ (Anchor Hand)" กับมืออีกข้างที่ใช้ "ปัดซ้าย/ขวา (Swiper Hand)"
+          // 2.2 ตรวจการแบมือเพื่อแสดง/ซ่อนเมนู
           const openPalms = landmarksList.filter(lm => isHandOpenPalm(lm));
 
           if (openPalms.length === 0) {
-            // เลิกแบมือ (หุบมือ/กำมือ) -> พับเก็บเมนูทันทีตามแนวหนัง!
             lastSwiperX = null;
             setHudVisibility(false);
-            radarText.textContent = '✊ พับเก็บเมนูแล้ว (แบมือ 1 ข้างเพื่อเปิดใหม่)';
+            radarText.textContent = '✊ พับเก็บเมนูแล้ว (แบมือเพื่อเปิดใหม่)';
             radarDot.className = 'w-2 h-2 rounded-full bg-slate-400';
             return;
           }
 
-          // มีมือแบอยู่อย่างน้อย 1 ข้าง -> กางเมนูโฮโลแกรมขึ้นมา!
           setHudVisibility(true);
           radarDot.className = 'w-2 h-2 rounded-full bg-cyan-300 animate-pulse';
 
-          // เลือกมือที่ใช้ปัด: ถ้ามี 2 มือ ให้ใช้มือที่เคลื่อนที่มากกว่า (หรือมือที่ไม่ใช่ตัวหลัก) เป็นตัวปัด
-          let swiperHand = null;
-          if (landmarksList.length >= 2) {
-            // มือแรกเป็นมือแบค้าง, มือที่สองเป็นมือปัดซ้ายขวา
-            swiperHand = landmarksList[1];
-            radarText.textContent = '✋ พยุงเมนูอยู่ • ปัดมืออีกข้างซ้าย/ขวา หรือทำท่า 👌 เลือก';
-          } else {
-            // กรณีใช้มือเดียวแบแล้วปัด ก็ยังปัดได้เช่นกัน
-            swiperHand = openPalms[0];
-            radarText.textContent = '✋ เปิดเมนูแล้ว • ปัดมือซ้าย/ขวา หรือทำท่า 👌 เพื่อเข้าลิงก์';
-          }
+          // 2.3 ปัดมือซ้าย/ขวาเลื่อนเมนู (ตอบสนองไวขึ้น ลด cooldown เหลือ 180ms)
+          let swiperHand = landmarksList.length >= 2 ? landmarksList[1] : openPalms[0];
+          radarText.textContent = landmarksList.length >= 2
+            ? '✋ พยุงเมนู • ปัดอีกมือซ้าย/ขวา หรือทำท่า 👌 เปิดลิงก์'
+            : '✋ ปัดมือซ้าย/ขวา หรือทำท่า 👌 เปิดลิงก์';
 
           if (swiperHand) {
-            const wristX = 1 - swiperHand[0].x; // mirrored X
+            const wristX = 1 - swiperHand[0].x;
             if (lastSwiperX !== null) {
               const dx = wristX - lastSwiperX;
-              const threshold = landmarksList.length >= 2 ? 0.028 : 0.042;
-              if (Math.abs(dx) > threshold && now - swipeCooldown > 360) {
+              const threshold = landmarksList.length >= 2 ? 0.022 : 0.032;
+              if (Math.abs(dx) > threshold && now - swipeCooldown > 180) {
                 swipeCooldown = now;
                 const count = state.menus.length;
                 const step = (Math.PI * 2) / count;
                 if (dx > 0) {
                   targetAngle += step;
-                  radarText.textContent = '👉 ปัดขวาเลื่อนเมนู';
+                  radarText.textContent = '👉 เลื่อนขวา';
                 } else {
                   targetAngle -= step;
-                  radarText.textContent = '👈 ปัดซ้ายเลื่อนเมนู';
+                  radarText.textContent = '👈 เลื่อนซ้าย';
                 }
                 snapNearest();
               }
@@ -1768,12 +1329,13 @@
           }
         });
 
+        // ลดขนาดเฟรมที่ส่งเข้า AI เป็น 320x240 เพื่อความเร็วสูงสุด (ภาพวิดีโอหน้าจอยังคงชัดเต็มจอจาก <video>)
         arCameraInstance = new Camera(video, {
           onFrame: async () => {
             await hands.send({ image: video });
           },
-          width: 640,
-          height: 480,
+          width: 320,
+          height: 240,
           facingMode: 'user'
         });
 
@@ -1897,7 +1459,6 @@
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-cyan-400">#${index + 1}</span>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="shareTempItem(${index})" class="px-2.5 py-0.5 rounded bg-[#06c755]/20 hover:bg-[#06c755] border border-[#06c755]/60 text-xs text-emerald-300 hover:text-white font-semibold transition">แชร์ LINE</button>
               <button type="button" onclick="moveMenuItem(${index}, -1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">↑</button>
               <button type="button" onclick="moveMenuItem(${index}, 1)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">↓</button>
               <button type="button" onclick="removeMenuItem(${index})" class="px-2 py-0.5 rounded bg-rose-950/70 hover:bg-rose-800 text-xs text-rose-300">ลบ</button>
@@ -1941,12 +1502,6 @@
         `;
         container.appendChild(row);
       });
-    }
-
-    function shareTempItem(index) {
-      if (tempMenus[index]) {
-        shareMenuViaLine(tempMenus[index]);
-      }
     }
 
     function setItemColor(index, hex) {
@@ -2081,34 +1636,17 @@
     }
 
     // ==========================================
-    // 11. BOOTSTRAP APP, LIFF & AUTO-START AR CAMERA
+    // 11. BOOTSTRAP APP & AUTO-START AR CAMERA
     // ==========================================
     window.addEventListener('DOMContentLoaded', async () => {
       loadState();
       buildMenuCards();
       animateLoop();
-
-      // เริ่มต้นระบบ AR Camera อัตโนมัติ (ซ่อนเมนูก่อนจนกว่าจะแบมือ 1 ข้าง)
       startArCameraEngine();
 
       try {
         await ensureLiffInit();
-        if (liff.isLoggedIn()) {
-          const prof = await liff.getProfile();
-          if (prof) {
-            lineSenderProfile.displayName = prof.displayName || lineSenderProfile.displayName;
-            lineSenderProfile.pictureUrl = prof.pictureUrl || lineSenderProfile.pictureUrl;
-          }
-          const pending = sessionStorage.getItem('pendingShareMenu');
-          if (pending) {
-            sessionStorage.removeItem('pendingShareMenu');
-            const menuObj = JSON.parse(pending);
-            setTimeout(() => shareMenuViaLine(menuObj), 400);
-          }
-        }
-      } catch (e) {
-        console.warn('LIFF init background:', e);
-      }
+      } catch (e) {}
 
       if (state.gasUrl) {
         try {
